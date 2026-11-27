@@ -1,5 +1,5 @@
 #!/bin/sh
-# Publie le dossier site/ sur la préprod ou la prod du VPS OVH.
+# Construit le site (Vite) et publie dist/ sur la préprod ou la prod du VPS OVH.
 # Usage (depuis la racine du dépôt) :
 #   sh deploy/deployer.sh preprod   -> https://preprod.briauthé.fr (non indexée)
 #   sh deploy/deployer.sh prod      -> https://briauthé.fr (demande confirmation, ou --oui)
@@ -15,10 +15,11 @@ esac
 DOSSIER="/srv/briauthe-$ENV"
 cd "$(dirname "$0")/.."
 
-# Dossier à publier : le site tel quel (une étape de build viendra avec la galerie 3D).
-rm -rf public && mkdir public && cp -R site/. public/
-# Version publiée, lue par le kanban Spec to prod pour vérifier la mise en ligne.
-git rev-parse HEAD > public/version.txt 2>/dev/null || echo "local" > public/version.txt
+# Construction du site : dist/ est recréé à chaque fois.
+npm ci
+npm run build
+# Version publiée, lue par le kanban Spec to prod pour vérifier la mise en ligne (servie sous /version.txt).
+git rev-parse HEAD > dist/version.txt 2>/dev/null || echo "local" > dist/version.txt
 
 if [ "$ENV" = "prod" ] && [ "$2" != "--oui" ]; then
   printf "Publier sur le site PUBLIC %s ? Tape OUI pour confirmer : " "$URL"
@@ -26,11 +27,11 @@ if [ "$ENV" = "prod" ] && [ "$2" != "--oui" ]; then
   [ "$REPONSE" = "OUI" ] || { echo "Annulé, rien n'a été publié."; exit 1; }
 fi
 
-# 1. Dossiers sur le serveur
-ssh "$SERVEUR" "sudo mkdir -p $DOSSIER/site.new && sudo chown ubuntu:ubuntu $DOSSIER $DOSSIER/site.new"
+# 1. Dossiers sur le serveur (oeuvres/ est rempli par la synchro Drive, jamais par ce script)
+ssh "$SERVEUR" "sudo mkdir -p $DOSSIER/site.new $DOSSIER/oeuvres && sudo chown ubuntu:ubuntu $DOSSIER $DOSSIER/site.new $DOSSIER/oeuvres"
 
 # 2. Envoi des fichiers, puis bascule d'un coup (l'ancienne version est gardée dans site.old)
-tar -czf - -C public . | ssh "$SERVEUR" "tar -xzf - -C $DOSSIER/site.new && rm -rf $DOSSIER/site.old && { [ -d $DOSSIER/site ] && mv $DOSSIER/site $DOSSIER/site.old || true; } && mv $DOSSIER/site.new $DOSSIER/site && chmod -R a+rX $DOSSIER/site"
+tar -czf - -C dist . | ssh "$SERVEUR" "tar -xzf - -C $DOSSIER/site.new && rm -rf $DOSSIER/site.old && { [ -d $DOSSIER/site ] && mv $DOSSIER/site $DOSSIER/site.old || true; } && mv $DOSSIER/site.new $DOSSIER/site && chmod -R a+rX $DOSSIER/site"
 
 # 3. Configuration Docker + Nginx, puis (re)démarrage
 scp "deploy/docker-compose.$ENV.yml" "$SERVEUR:$DOSSIER/docker-compose.yml"

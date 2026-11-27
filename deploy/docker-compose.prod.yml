@@ -1,6 +1,6 @@
 # PROD : https://briauthé.fr (xn--briauth-hya.fr)
 # Certificats Let's Encrypt créés et renouvelés automatiquement par Traefik (certresolver letsencrypt).
-# Sur le serveur : /srv/briauthe-prod (docker-compose.yml, nginx.conf, site/)
+# Sur le serveur : /srv/briauthe-prod (docker-compose.yml, nginx.conf, site/, oeuvres/)
 services:
   site:
     image: nginx:1.29-alpine
@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./site:/usr/share/nginx/html:ro
+      - ./oeuvres:/srv/oeuvres:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
       - coolify
