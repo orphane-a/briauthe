@@ -3,12 +3,12 @@
 // Lit GOOGLE_COMPTE_SERVICE_JSON et DRIVE_DOSSIER_RACINE dans l'environnement
 // (secrets GitHub) ou, en local, dans le fichier .env à la racine du dépôt.
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { appendFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { creerClientDrive, lireCleCompteService } from './client-drive.mjs';
-import { synchroniser } from './synchro.mjs';
+import { resumeMarkdown, synchroniser } from './synchro.mjs';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -37,6 +37,8 @@ async function main() {
   if (resume.salles === 0) {
     throw new Error('Aucune salle trouvée : le dossier racine a-t-il des sous-dossiers avec des images, et est-il partagé avec le compte de service ?');
   }
+  // Dans une GitHub Action : résumé affiché sur la page du run.
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, resumeMarkdown(resume));
   return resume;
 }
 

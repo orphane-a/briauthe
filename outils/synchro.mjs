@@ -78,6 +78,23 @@ export function horodatageParis(date) {
   return `${parties.year}-${parties.month}-${parties.day}T${parties.hour}:${parties.minute}:${parties.second}${signe}${h}:${m}`;
 }
 
+/** Résumé lisible d'une synchro, pour la page du run GitHub (GITHUB_STEP_SUMMARY). */
+export function resumeMarkdown(resume) {
+  const lignes = [
+    '## Synchro Drive',
+    '',
+    `${resume.salles} salle(s), ${resume.oeuvres} oeuvre(s) en ligne.`,
+    '',
+    '| Ajoutées | Modifiées | Retirées | Inchangées |',
+    '|---:|---:|---:|---:|',
+    `| ${resume.ajoutees} | ${resume.modifiees} | ${resume.retirees} | ${resume.inchangees} |`,
+  ];
+  if (resume.ignorees?.length) {
+    lignes.push('', `Fichiers ignorés (${resume.ignorees.length}) :`, ...resume.ignorees.map((f) => `- ${f}`));
+  }
+  return `${lignes.join('\n')}\n`;
+}
+
 /** Tri « naturel » : « 2 - B » avant « 10 - A ». */
 const comparer = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' }).compare;
 
