@@ -3,7 +3,7 @@
 À créer dans le kanban Spec to prod, dans cet ordre. Chaque ticket = une branche `claude/...`, une préprod, une validation par Anne, puis la prod.
 Les tickets 2 à 6 travaillent sur un catalogue de démo ; le vrai Drive arrive aux tickets 7 et 8 (ils peuvent avancer en parallèle dès que la partie « À fournir » est prête).
 
-Calendrier visé : tickets 1-3 semaine du 30 nov., 4-6 semaine du 7 déc., 7-9 semaine du 14 déc., 10-11 du 17 au 20 déc.
+Calendrier visé : tickets 1-3 semaine du 30 nov., 4-6 semaine du 7 déc., 7-9 et 9 bis semaine du 14 déc., 10-11 du 17 au 20 déc.
 
 ---
 
@@ -79,10 +79,31 @@ Critères d'acceptation :
 ## 9. Accueil cadeau et vue à plat
 
 Critères d'acceptation :
-- Écran d'accueil (spec §3.1) avec la dédicace lue depuis `site/public/dedicace.txt`.
+- Écran d'accueil (spec §3.1) avec la dédicace lue depuis `site/public/dedicace.txt`, mis en page d'après la maquette « 01 Accueil » (voir ticket 9 bis pour les polices et l'illustration).
 - Écran de chargement avec progression réelle.
 - Vue à plat (grille par salle) si WebGL absent ou si on clique « Voir en liste » ; réutilise la vue oeuvre en grand.
 - Balises de partage (titre, description, image) pour un aperçu propre quand on envoie le lien par message.
+
+## 9 bis. Habillage d'après les maquettes
+
+**Objectif** : l'interface par-dessus la 3D reprend les maquettes « Briauthé : maquettes de la galerie immersive 3D » (5 écrans : accueil, hall, salle, oeuvre en grand, hall mobile). Le lien des maquettes n'est pas écrit ici car le dépôt est public : le demander à Anne.
+À faire avant le ticket 10, pour que les mesures de performance portent sur le rendu final.
+
+Critères d'acceptation :
+- Polices Cormorant Garamond (titres) et Inter (texte) hébergées sur le site (woff2 dans `site/public/`, pas de Google Fonts : spec §7), avec repli Georgia / system-ui.
+- Hall et salle : en-tête (nom Briauthé, nom de la salle, « Salle 1 sur 3 »), bouton « Retour au hall », boutons ronds Aide et Plein écran, barre du bas (nombre d'oeuvres, salle suivante), lien « Voir en grille » vers la vue à plat.
+- Plan du hall en bas à gauche avec la position du visiteur.
+- Cartel au survol ou au toucher d'une oeuvre : titre, « Cliquer pour agrandir ».
+- Vue oeuvre en grand : oeuvre dans un passe-partout crème, fond flouté bordeaux, titre en serif, position dans la salle (« 3 sur 8 »), date d'ajout et pastille « Nouveau » (spec §3.5), boutons précédent / suivant / fermer.
+- Mobile (375 px) : bouton « Salles » qui ouvre la liste des salles, joystick et aides de la maquette « 05 Hall (mobile) ».
+- Illustration de l'artiste et bulles de texte sur l'accueil et le hall, si Anne fournit les images (sinon on s'en passe).
+- Contrastes 4.5:1 minimum, cibles tactiles de 44 px minimum.
+
+Points à trancher par Anne avant de commencer :
+- Bouton « Activer le son » : retiré (le son est hors MVP, spec §8) ?
+- Champs « Technique » et « Année » de la vue oeuvre : retirés, ou lus depuis la description Drive ?
+- Texte « Environ 10 secondes de chargement en 4G » : remplacé (objectif : moins de 4 s) ?
+- Hall : garder la pièce actuelle avec une porte par salle, ou passer au hall à 8 côtés avec passages de la maquette ?
 
 ## 10. Performance et finitions mobiles
 
