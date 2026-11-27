@@ -5,6 +5,7 @@
 import {
   AmbientLight,
   BoxGeometry,
+  CanvasTexture,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -18,6 +19,10 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   Shape,
+  Sprite,
+  SpriteMaterial,
+  SRGBColorSpace,
+  TextureLoader,
   TorusGeometry,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -188,7 +193,8 @@ function construireApercu(groupe, m, porte, largeur, profondeur) {
   const apercu = new Group();
   const l = porte.largeur + 0.6;
   const h = porte.hauteur + 0.3;
-  const d = PROFONDEUR_APERCU;
+  const d = Math.max(PROFONDEUR_APERCU, porte.largeur * 1.1);
+  const s = Math.min(1.5, porte.largeur / 1.4); // grandes arches du hall : oeuvre suggérée plus grande
   const ajouter = (geo, matiere, x, y, z, rx = 0, ry = 0) => {
     const mesh = new Mesh(geo, matiere);
     mesh.position.set(x, y, z);
@@ -206,9 +212,9 @@ function construireApercu(groupe, m, porte, largeur, profondeur) {
   ajouter(new PlaneGeometry(d, h), m.mur, -l / 2, h / 2, -EPAISSEUR_MUR - d / 2, 0, Math.PI / 2);
   ajouter(new PlaneGeometry(d, h), m.mur, l / 2, h / 2, -EPAISSEUR_MUR - d / 2, 0, -Math.PI / 2);
   // Une oeuvre suggérée au fond, dans son halo.
-  ajouter(new PlaneGeometry(1.5, 1.7), m.halo, 0, 1.75, fond + 0.005);
-  ajouter(new BoxGeometry(0.62, 0.8, 0.03), m.bois, 0, 1.5, fond + 0.02);
-  ajouter(new PlaneGeometry(0.56, 0.74), new MeshBasicMaterial({ color: porte.miseEnAvant ? 0x7a2a36 : 0x6f6a63 }), 0, 1.5, fond + 0.036);
+  ajouter(new PlaneGeometry(1.5 * s, 1.7 * s), m.halo, 0, 1.75 * Math.sqrt(s), fond + 0.005);
+  ajouter(new BoxGeometry(0.62 * s, 0.8 * s, 0.03), m.bois, 0, 1.5 * Math.sqrt(s), fond + 0.02);
+  ajouter(new PlaneGeometry(0.56 * s, 0.74 * s), new MeshBasicMaterial({ color: porte.miseEnAvant ? 0x7a2a36 : 0x6f6a63 }), 0, 1.5 * Math.sqrt(s), fond + 0.036);
 
   const pose = poseContreMur(porte.mur, porte.centre, largeur, profondeur, 0);
   apercu.position.set(pose.x, 0, pose.z);
@@ -312,8 +318,115 @@ function construireAnneau(groupe, m, largeur, profondeur, hauteur, textures) {
   groupe.add(lueur);
 }
 
-/** Pan de mur bordeaux : derrière l'oeuvre la plus centrale du mur nord, ou le passage le plus central du hall. */
-function choisirAccent(agencement, portes) {
+/** Angles coupés du hall : quatre pans de mur en diagonale, avec corniche et plinthe. */
+function construirePansCoupes(groupe, m, largeur, profondeur, hauteur, pan) {
+  const L = largeur / 2;
+  const P = profondeur / 2;
+  const longueur = pan * Math.SQRT2;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const coin = new Group();
+    // Milieu du pan, et rotation pour que la face avant (z local) regarde le centre du hall.
+    coin.position.set(sx * (L - pan / 2), 0, sz * (P - pan / 2));
+    coin.rotation.y = Math.atan2(-sx, -sz);
+    const ajouter = (geo, matiere, y, z) => {
+      const mesh = new Mesh(geo, matiere);
+      mesh.position.set(0, y, z);
+      coin.add(mesh);
+    };
+    ajouter(new BoxGeometry(longueur + 0.1, hauteur, EPAISSEUR_MUR), m.mur, hauteur / 2, -EPAISSEUR_MUR / 2);
+    ajouter(new BoxGeometry(longueur, 0.11, 0.1), m.corniche, hauteur - 0.055, 0.05);
+    ajouter(new BoxGeometry(longueur, 0.04, 0.05), m.corniche, hauteur - 0.13, 0.025);
+    ajouter(new BoxGeometry(longueur, 0.08, 0.02), m.plinthe, 0.04, 0.01);
+    groupe.add(coin);
+  }
+}
+
+/** Sculpture du hall : deux cadres de poutres bordeaux entrelacés, sur un socle hexagonal. */
+function construireSculpture(groupe, { x, z, rayon }) {
+  const echelle = rayon / 1.35;
+  const matiere = new MeshStandardMaterial({ color: 0x7a1c2c, roughness: 0.55, metalness: 0.05 });
+  const sculpture = new Group();
+  const socle = new Mesh(new CylinderGeometry(rayon - 0.1, rayon - 0.05, 0.16, 6), matiere);
+  socle.position.y = 0.08;
+  sculpture.add(socle);
+  const cadre = (cote, epaisseur) => {
+    const g = new Group();
+    const poutre = new BoxGeometry(cote + epaisseur, epaisseur, epaisseur);
+    for (let i = 0; i < 4; i += 1) {
+      const b = new Mesh(poutre, matiere);
+      const a = (i * Math.PI) / 2;
+      b.position.set(Math.sin(a) * (cote / 2), Math.cos(a) * (cote / 2), 0);
+      b.rotation.z = -a;
+      g.add(b);
+    }
+    return g;
+  };
+  const grand = cadre(1.25, 0.26);
+  grand.position.set(0.15, 1.18, 0);
+  grand.rotation.set(0, 0.35, Math.PI / 4);
+  sculpture.add(grand);
+  const petit = cadre(0.8, 0.24);
+  petit.position.set(-0.45, 0.62, 0.15);
+  petit.rotation.set(0.25, -0.7, 0.5);
+  sculpture.add(petit);
+  sculpture.rotation.y = -0.25;
+  sculpture.position.set(x, 0, z);
+  sculpture.scale.setScalar(echelle);
+  groupe.add(sculpture);
+}
+
+/** Lieu où se tient la guide : à droite du visiteur qui arrive, un peu en avant. */
+export function placeGuide(agencement) {
+  const L = agencement.largeur / 2;
+  const P = agencement.profondeur / 2;
+  if (!agencement.oeuvres.length) return { x: Math.min(2.6, L - 2), z: 1.3 }; // hall : à côté de la sculpture
+  const x = Math.min(1.7, L - 1.3);
+  const z = Math.max(-P + 1.4, agencement.depart.z - 2.8);
+  return { x, z };
+}
+
+/** La guide (l'artiste) en silhouette découpée, toujours tournée vers le visiteur, avec son ombre au sol. */
+function construireGuide(groupe, place, pose, textures) {
+  const hauteur = 1.66;
+  const ombreCanvas = document.createElement('canvas');
+  ombreCanvas.width = 128;
+  ombreCanvas.height = 64;
+  const ctx = ombreCanvas.getContext('2d');
+  const g = ctx.createRadialGradient(64, 32, 0, 64, 32, 60);
+  g.addColorStop(0, 'rgba(20,10,8,0.5)');
+  g.addColorStop(1, 'rgba(20,10,8,0)');
+  ctx.setTransform(1, 0, 0, 0.5, 0, 16);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const ombreTexture = new CanvasTexture(ombreCanvas);
+  textures.push(ombreTexture);
+  const ombre = new Mesh(new PlaneGeometry(0.9, 0.45),
+    new MeshBasicMaterial({ map: ombreTexture, transparent: true, depthWrite: false }));
+  ombre.rotation.x = -Math.PI / 2;
+  ombre.position.set(place.x, 0.006, place.z);
+  groupe.add(ombre);
+
+  const matiere = new SpriteMaterial({ transparent: true, alphaTest: 0.2, toneMapped: false, opacity: 0 });
+  const silhouette = new Sprite(matiere);
+  silhouette.center.set(0.5, 0);
+  silhouette.position.set(place.x, 0, place.z);
+  silhouette.scale.set(hauteur * 0.35, hauteur, 1);
+  silhouette.userData.guide = true;
+  groupe.add(silhouette);
+  new TextureLoader().load(`/decor/artiste-${pose}.webp`, (t) => {
+    t.colorSpace = SRGBColorSpace;
+    textures.push(t);
+    matiere.map = t;
+    matiere.opacity = 1;
+    matiere.needsUpdate = true;
+    silhouette.scale.set((hauteur * t.image.width) / t.image.height, hauteur, 1);
+    groupe.userData.aRedessiner = true;
+  });
+  return silhouette;
+}
+
+/** Pan de mur bordeaux : derrière l'oeuvre la plus centrale du mur nord ; dans le hall, tout le mur du fond. */
+function choisirAccent(agencement) {
   const { largeur } = agencement;
   const auNord = agencement.oeuvres.filter((o) => o.mur === 'nord');
   if (auNord.length) {
@@ -321,12 +434,7 @@ function choisirAccent(agencement, portes) {
     const demi = Math.min(o.largeur / 2 + 0.9, largeur / 2);
     return [{ mur: 'nord', debut: o.x - demi, fin: o.x + demi }];
   }
-  const portesNord = portes.filter((p) => p.mur === 'nord');
-  if (!agencement.oeuvres.length && portesNord.length) {
-    const p = portesNord.reduce((a, b) => (Math.abs(b.centre) < Math.abs(a.centre) ? b : a));
-    const demi = Math.min(p.largeur / 2 + 1.1, largeur / 2);
-    return [{ mur: 'nord', debut: p.centre - demi, fin: p.centre + demi }];
-  }
+  if (!agencement.oeuvres.length) return [{ mur: 'nord', debut: -largeur / 2, fin: largeur / 2 }];
   return [];
 }
 
@@ -338,9 +446,10 @@ function choisirAccent(agencement, portes) {
  *   surtitre?:string, sousTitre?:string, miseEnAvant?:boolean}[]} options.portes
  * @param {import('./images.js').Images} options.images
  * @param {boolean} [options.reflets] reflets du sol (ordinateur seulement)
+ * @param {'salut'|'presente'|null} [options.guide] pose de la guide qui se tient dans la pièce
  */
 export function construireSalle(agencement, {
-  oeuvres = [], portes = [], images, maintenant = new Date(), anisotropie = 1, plaque, reflets = false,
+  oeuvres = [], portes = [], images, maintenant = new Date(), anisotropie = 1, plaque, reflets = false, guide = null,
 } = {}) {
   const { largeur, profondeur, hauteur } = agencement;
   const groupe = new Group();
@@ -379,8 +488,19 @@ export function construireSalle(agencement, {
   plafond.position.y = hauteur;
   groupe.add(plafond);
 
-  const accents = choisirAccent(agencement, portes);
+  const accents = choisirAccent(agencement);
   construireMurs(groupe, m, largeur, profondeur, hauteur, portes, accents);
+  if (agencement.panCoupe) construirePansCoupes(groupe, m, largeur, profondeur, hauteur, agencement.panCoupe);
+  const obstacles = [...(agencement.obstacles ?? [])];
+  if (obstacles.length) construireSculpture(groupe, obstacles[0]);
+
+  // La guide accompagne le visiteur dans chaque pièce.
+  const ciblesGuide = [];
+  if (guide) {
+    const place = placeGuide(agencement);
+    ciblesGuide.push(construireGuide(groupe, place, guide, textures));
+    obstacles.push({ ...place, rayon: 0.3 });
+  }
 
   // Plafond : anneau lumineux dans le hall, rails de spots dans les salles.
   if (agencement.oeuvres.length) construireRails(groupe, m, agencement);
@@ -404,9 +524,13 @@ export function construireSalle(agencement, {
       anisotropie,
     });
     textures.push(texte);
-    const panneau = planSurMur(groupe, new PlaneGeometry(1.9, 0.6),
+    // Le nom grandit avec l'arche (grandes arches du hall), en restant sous la corniche.
+    const lp = Math.max(1.9, porte.largeur * 1.35);
+    const hp = lp / 3.17;
+    const yp = Math.min(porte.hauteur + 0.04 + hp / 2, hauteur - 0.18 - hp / 2);
+    const panneau = planSurMur(groupe, new PlaneGeometry(lp, hp),
       new MeshBasicMaterial({ map: texte, transparent: true, depthWrite: false }),
-      porte.mur, porte.centre, porte.hauteur + 0.31, largeur, profondeur, 0.012);
+      porte.mur, porte.centre, yp, largeur, profondeur, 0.012);
     panneau.userData.porte = porte;
     ciblesPortes.push(panneau);
   }
@@ -429,12 +553,16 @@ export function construireSalle(agencement, {
   }
 
   // Plaque au mur sud (hall) : le nom de la galerie, peint sur le mur.
+  // Sans arche au fond (deux salles), elle orne le mur bordeaux face au visiteur.
   if (plaque) {
-    const texte = textePanneau(plaque, { surtitre: 'Galerie', anisotropie, grand: true });
+    const murPlaque = portes.some((p) => p.mur === 'nord') ? 'sud' : 'nord';
+    const texte = textePanneau(plaque, {
+      surtitre: 'Galerie', anisotropie, grand: true, clair: surAccent(murPlaque, 0),
+    });
     textures.push(texte);
-    planSurMur(groupe, new PlaneGeometry(2.6, 0.82),
+    planSurMur(groupe, new PlaneGeometry(3.4, 3.4 / 3.17),
       new MeshBasicMaterial({ map: texte, transparent: true, depthWrite: false }),
-      'sud', 0, 2.15, largeur, profondeur, 0.012);
+      murPlaque, 0, murPlaque === 'nord' ? hauteur * 0.62 : 2.2, largeur, profondeur, 0.012);
   }
 
   const partagees = new Set(Object.values(m).filter((v) => v?.isMaterial));
@@ -444,7 +572,15 @@ export function construireSalle(agencement, {
     portes,
     ciblesOeuvres,
     ciblesPortes,
-    limites: { minX: -largeur / 2, maxX: largeur / 2, minZ: -profondeur / 2, maxZ: profondeur / 2 },
+    ciblesGuide,
+    limites: {
+      minX: -largeur / 2,
+      maxX: largeur / 2,
+      minZ: -profondeur / 2,
+      maxZ: profondeur / 2,
+      panCoupe: agencement.panCoupe ?? 0,
+      obstacles,
+    },
     liberer() {
       for (const objet of aLiberer) objet.dispose?.();
       groupe.traverse((objet) => {

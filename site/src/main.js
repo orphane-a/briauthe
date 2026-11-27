@@ -101,6 +101,7 @@ async function ouvrirListe(message = '') {
 async function preparer3D() {
   const [
     catalogue, { Galerie }, agencement, { construireSalle }, { Controles }, { montrerAide }, { creerJoystick }, navigation,
+    { Guide }, { Plan },
   ] = await Promise.all([
     catalogueP,
     progression.suivre(import('./galerie.js'), 4), // Three.js : le plus gros morceau
@@ -110,6 +111,8 @@ async function preparer3D() {
     import('./aide.js'),
     import('./joystick.js'),
     import('./navigation.js'),
+    import('./guide.js'),
+    import('./plan.js'),
     policesPretes(),
   ]);
   const { agencerSalle, agencerHall, departDevant } = agencement;
@@ -134,6 +137,9 @@ async function preparer3D() {
     let prechargees = new Set();
     let enTransition = false;
     let controles = null;
+    // La guide accompagne la visite ; le plan du hall s'affiche sur ordinateur.
+    const guide = new Guide(document.body, { mobile: galerie.mobile });
+    const carte = new Plan(document.body);
 
     /** Construit une pièce ; depuis = index de la salle quittée (pour revenir devant sa porte dans le hall). */
     function construire(index, depuis) {
@@ -166,6 +172,7 @@ async function preparer3D() {
         images: galerie.images,
         anisotropie: galerie.anisotropie,
         reflets: !galerie.mobile,
+        guide: 'salut', // elle attend le visiteur dans chaque salle
       });
       return {
         construite, depart: a.depart, plan: a, nom: salle.nom, surtitre: `Salle ${index + 1} sur ${salles.length}`,
@@ -182,6 +189,13 @@ async function preparer3D() {
       nomSalle.textContent = piece.nom;
       surtitreSalle.textContent = piece.surtitre;
       document.body.dataset.piece = index < 0 ? 'hall' : 'salle';
+      if (index < 0) {
+        carte.afficher(piece.plan, salles, plusRecente);
+        guide.arriver({ piece: 'hall', nombreSalles: salles.length, retour: depuis !== null, nouveautes: salles[plusRecente]?.nom });
+      } else {
+        carte.masquer();
+        guide.arriver({ piece: 'salle', nom: piece.nom, nombreOeuvres: salles[index].oeuvres.length });
+      }
       document.title = index >= 0 ? `${piece.nom} · Briauthé` : 'Briauthé';
       if (adresse) {
         const cible = adressePour(index < 0 ? null : salles[index]);
@@ -210,12 +224,14 @@ async function preparer3D() {
     controles = new Controles(galerie, {
       surOeuvre: (oeuvre) => { if (ici >= 0) vue.ouvrir(salles[ici].oeuvres, oeuvre, { salle: salles[ici].nom }); },
       surPorte: (porte) => allerA(porte.cible),
+      surGuide: () => guide.conseil(),
       surPremierMouvement: masquerAide,
     });
 
     // Préchargement : dans le hall, les miniatures d'une salle se chargent quand on approche de sa porte.
     galerie.chaqueImage(() => {
       if (ici !== -1 || !plan) return false;
+      carte.suivre(galerie.camera.position.x, galerie.camera.position.z, galerie.camera.rotation.y);
       for (const porte of plan.portes) {
         if (prechargees.has(porte.index)) continue;
         if (distancePorte(galerie.camera.position, porte, plan.largeur, plan.profondeur) < DISTANCE_PRECHARGEMENT) {

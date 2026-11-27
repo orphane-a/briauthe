@@ -874,3 +874,137 @@ body:not([data-mode="3d"]) .joystick { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .accueil, .barre-remplie, .bouton-principal, .vp-oeuvre img { transition: none; }
 }
+
+/* ---------- La guide (l'artiste qui accompagne la visite) ---------- */
+.guide {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+body:not([data-mode="3d"]) .guide,
+body:not([data-mode="3d"]) .plan { display: none; }
+
+.guide-bulle {
+  position: relative;
+  max-width: 260px;
+  margin: 0 0 -8px;
+  padding: 16px 20px;
+  border-radius: 20px 20px 4px 20px;
+  background: var(--creme);
+  color: var(--anthracite);
+  font-size: 16px;
+  line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.guide-bulle[hidden] { display: none; }
+.guide-bulle.disparait { opacity: 0; transform: translateY(6px); }
+
+.guide-avatar {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.guide-avatar img {
+  display: block;
+  width: auto;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.45));
+}
+
+.guide-avatar:focus-visible { outline: 3px solid var(--creme); outline-offset: 4px; border-radius: 12px; }
+
+/* Hall : la guide en pied, comme sur la maquette ; la bulle part à gauche de sa main. */
+.guide[data-piece="hall"] { flex-direction: row; align-items: flex-start; gap: 0; }
+.guide[data-piece="hall"] .guide-bulle { margin: 70px -24px 0 0; }
+.guide[data-piece="hall"] .guide-avatar img { height: min(48vh, 430px); }
+
+/* Salles : elle est déjà dans la pièce en 3D, ici juste son portrait dans un médaillon. */
+.guide[data-piece="salle"] { bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); gap: 14px; }
+.guide[data-piece="salle"] .guide-bulle { margin: 0; }
+.guide[data-piece="salle"] .guide-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--creme);
+  background: var(--bordeaux);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.guide[data-piece="salle"] .guide-avatar img {
+  width: 100%;
+  height: auto;
+  margin-top: 4px;
+  transform: scale(2.4);
+  transform-origin: 50% 6%;
+  filter: none;
+}
+.guide[data-piece="salle"] .guide-avatar:focus-visible { border-radius: 50%; }
+
+/* Téléphone : plus petite, à droite du joystick */
+@media (max-width: 700px), (pointer: coarse) {
+  .guide { right: max(8px, env(safe-area-inset-right)); }
+  .guide-bulle { max-width: min(230px, calc(100vw - 110px)); padding: 12px 16px; font-size: 15px; }
+  .guide[data-piece="hall"] { flex-direction: column; align-items: flex-end; }
+  .guide[data-piece="hall"] .guide-bulle { margin: 0 8px -4px 0; }
+  .guide[data-piece="hall"] .guide-avatar img { height: min(26vh, 200px); }
+  .guide[data-piece="salle"] .guide-avatar { width: 60px; height: 60px; }
+  /* Dans les salles, la bulle reste à droite du joystick. */
+  .guide[data-piece="salle"] .guide-bulle { max-width: calc(100vw - 200px); }
+  /* L'aide de la première visite passe en haut, pour ne pas chevaucher la guide ni le joystick. */
+  .aide { top: calc(max(24px, env(safe-area-inset-top)) + 140px); bottom: auto; }
+}
+
+/* ---------- Plan du hall (ordinateur) ---------- */
+.plan {
+  position: fixed;
+  left: max(40px, env(safe-area-inset-left));
+  bottom: 40px;
+  z-index: 3;
+  width: 196px;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--voile-anthracite);
+  border: 1px solid rgba(244, 241, 236, 0.13);
+}
+
+.plan[hidden] { display: none; }
+.plan .etiquette { margin: 0 0 10px; }
+.plan svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plan-hall { fill: var(--bordeaux-fonce); stroke: var(--creme); stroke-width: 0.15; }
+.plan-salle { fill: #6B6F76; transition: fill 0.15s ease; }
+.plan-nouveautes { fill: var(--bordeaux); stroke: var(--creme); stroke-width: 0.1; }
+.plan a:hover .plan-salle, .plan a:focus-visible .plan-salle { fill: var(--creme); }
+.plan a:focus-visible { outline: none; }
+.plan-numero {
+  fill: var(--creme);
+  font: 600 1.1px var(--sans);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.plan a:hover .plan-numero, .plan a:focus-visible .plan-numero { fill: var(--anthracite); }
+.plan-visiteur circle { fill: var(--creme); }
+.plan-visiteur path { stroke: var(--creme); stroke-width: 0.3; stroke-linecap: round; }
+
+@media (max-width: 700px), (pointer: coarse), (max-height: 560px) {
+  .plan { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-bulle { transition: none; }
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { agencerHall, departDevant, REGLES } from './agencement.js';
+import {
+  agencerHall, departDevant, REGLES, repartitionHall,
+} from './agencement.js';
 import { adressePour, distancePorte, salleDepuisAdresse, salleLaPlusRecente } from './navigation.js';
 
 const salles = [
@@ -41,8 +43,25 @@ describe.each([1, 2, 5, 12])('hall de %i salles', (n) => {
     expect(hall.portes.map((p) => p.index)).toEqual([...Array(n).keys()]);
   });
 
-  it('commence par le mur nord', () => {
-    expect(hall.portes[0].mur).toBe('nord');
+  it('se lit de gauche à droite : mur ouest, puis nord, puis est', () => {
+    const ordre = { ouest: 0, nord: 1, est: 2 };
+    const murs = hall.portes.map((p) => ordre[p.mur]);
+    expect(murs).toEqual([...murs].sort((a, b) => a - b));
+    if (n === 1) expect(hall.portes[0].mur).toBe('nord');
+  });
+
+  it('équilibre les arches entre les trois murs', () => {
+    const r = repartitionHall(n);
+    expect(r.ouest + r.nord + r.est).toBe(n);
+    expect(r.ouest).toBe(r.est);
+    expect(Math.max(r.ouest, r.nord, r.est) - Math.min(r.ouest, r.nord, r.est)).toBeLessThanOrEqual(1);
+  });
+
+  it('garde les arches hors des angles coupés', () => {
+    for (const p of hall.portes) {
+      const demi = p.mur === 'nord' ? hall.largeur / 2 : hall.profondeur / 2;
+      expect(Math.abs(p.centre) + p.largeur / 2).toBeLessThanOrEqual(demi - hall.panCoupe);
+    }
   });
 
   it('garde les portes dans les murs et sans chevauchement', () => {
