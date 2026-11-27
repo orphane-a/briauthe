@@ -8,12 +8,12 @@
 <title>Briauthé</title>
 </head>
 <body>
-<canvas id="scene" aria-hidden="true"></canvas>
-<main class="titre">
-  <h1>Briauthé</h1>
-  <div class="barre"></div>
-  <p id="message">La galerie ouvre bientôt.</p>
-</main>
+<canvas id="scene" aria-label="Galerie en 3D"></canvas>
+<header class="bandeau">
+  <span class="marque">Briauthé</span>
+  <span class="nom-salle" id="nom-salle"></span>
+</header>
+<p class="etat" id="etat" role="status">Ouverture de la galerie…</p>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
