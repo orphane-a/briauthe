@@ -284,3 +284,20 @@ html, body {
   .vo-image { max-height: calc(100dvh - 260px); }
   .vue-oeuvre { padding-bottom: 84px; }
 }
+
+/* Fondu au noir entre deux pièces */
+.fondu {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: var(--anthracite);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease;
+}
+
+.fondu.visible { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fondu, .aide, .vue-oeuvre { transition: none; }
+}
