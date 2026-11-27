@@ -82,3 +82,30 @@ body {
 .etat[hidden] { display: none; }
 
 body.sans-webgl #scene { display: none; }
+
+#scene { cursor: grab; }
+#scene.cliquable { cursor: pointer; }
+#scene.glisse { cursor: grabbing; }
+
+/* Bulle d'aide de la première visite */
+.aide {
+  position: fixed;
+  left: 50%;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: rgba(43, 45, 49, 0.9);
+  color: var(--creme);
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.aide.disparait { opacity: 0; }
+.aide[hidden] { display: none; }

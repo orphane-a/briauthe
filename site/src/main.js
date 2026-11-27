@@ -4,6 +4,7 @@ import { chargerCatalogue } from './catalogue.js';
 const canvas = document.getElementById('scene');
 const etat = document.getElementById('etat');
 const nomSalle = document.getElementById('nom-salle');
+const aide = document.getElementById('aide');
 
 function webglDisponible() {
   try {
@@ -26,25 +27,45 @@ async function demarrer() {
     return;
   }
   // Three.js et le catalogue se chargent en même temps.
-  const [catalogue, { Galerie }, { agencerSalle }, { construireSalle }] = await Promise.all([
+  const [catalogue, { Galerie }, { agencerSalle }, { construireSalle }, { Controles }, { montrerAide }] = await Promise.all([
     chargerCatalogue(window.location.search),
     import('./galerie.js'),
     import('./agencement.js'),
     import('./salle3d.js'),
+    import('./controles.js'),
+    import('./aide.js'),
   ]);
 
   const galerie = new Galerie(canvas);
-  const salle = catalogue.salles[0];
-  const agencement = agencerSalle(salle.oeuvres);
-  const construite = construireSalle(agencement, {
-    oeuvres: salle.oeuvres,
-    portes: [{ ...agencement.porte, libelle: 'Hall', cible: 'hall' }],
-    images: galerie.images,
-    anisotropie: galerie.anisotropie,
+  const salles = catalogue.salles;
+
+  function ouvrirSalle(index) {
+    const salle = salles[index];
+    const agencement = agencerSalle(salle.oeuvres);
+    // On libère les images de la salle quittée avant de charger celles de la nouvelle.
+    galerie.images.liberer();
+    // En attendant le hall, la porte mène à la salle suivante.
+    const suivante = (index + 1) % salles.length;
+    const construite = construireSalle(agencement, {
+      oeuvres: salle.oeuvres,
+      portes: [{ ...agencement.porte, libelle: salles[suivante].nom, cible: suivante }],
+      images: galerie.images,
+      anisotropie: galerie.anisotropie,
+    });
+    galerie.afficher(construite, agencement.depart);
+    controles?.synchroniser();
+    nomSalle.textContent = salle.nom;
+  }
+
+  let controles = null;
+  const masquerAide = montrerAide(aide, galerie.mobile);
+  controles = new Controles(galerie, {
+    surPorte: (porte) => ouvrirSalle(porte.cible),
+    surPremierMouvement: masquerAide,
   });
-  galerie.afficher(construite, agencement.depart);
-  nomSalle.textContent = salle.nom;
+  ouvrirSalle(0);
   etat.hidden = true;
+  canvas.focus({ preventScroll: true });
 }
 
 demarrer().catch((erreur) => {
