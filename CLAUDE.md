@@ -27,7 +27,7 @@ Lire avant de coder : `docs/mvp/spec.md` (ce qu'on construit) et `docs/mvp/ticke
 - Le téléphone compte autant que l'ordinateur : tester chaque écran en 375 px de large et au doigt.
 - Budget : première salle affichée en moins de 4 s en 4G ; 60 i/s sur ordinateur, 30 i/s minimum sur un téléphone moyen.
 - Les images des oeuvres ne vont JAMAIS dans git. Elles vivent sur le serveur dans `/srv/briauthe-<env>/oeuvres`, servies sous `/oeuvres/`.
-- Aucun secret dans le dépôt : la clé du compte de service Google est un secret GitHub (`GOOGLE_COMPTE_SERVICE_JSON`).
+- Aucun secret dans le dépôt (il est public) : la clé du compte de service Google est un secret GitHub (`GOOGLE_COMPTE_SERVICE_JSON`), et l'identifiant du dossier Drive une variable GitHub (`DRIVE_DOSSIER_RACINE`). En local, les deux sont dans `.env`, jamais commité.
 - `public/version.txt` doit rester produit par `deploy/deployer.sh` : le kanban s'en sert pour vérifier la mise en ligne.
 - Ne jamais lancer `deployer.sh prod` soi-même : la prod passe par le kanban Spec to prod.
 - Une branche `claude/<sujet>` par ticket, petits commits, `npm test` et `npm run build` verts avant de rendre la main.

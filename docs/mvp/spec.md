@@ -42,6 +42,7 @@ Un lien qu'on offre à Noël : on l'ouvre, on entre dans une galerie 3D où sont
 
 ## 6. Synchronisation Google Drive
 
+- Dossier racine : son identifiant est dans la variable GitHub `DRIVE_DOSSIER_RACINE` (et dans `.env` en local). Il ne doit jamais être écrit dans le dépôt, qui est public. Ses sous-dossiers sont les salles.
 - Accès : un compte de service Google, avec lequel le dossier racine est partagé en lecture seule.
 - Lancement : chaque lundi à 6 h (heure de Paris) par une GitHub Action, et à la demande (bouton « Run workflow »).
 - Pour chaque image nouvelle ou modifiée (comparaison par identifiant Drive + somme md5) :

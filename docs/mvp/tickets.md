@@ -63,7 +63,7 @@ Critères d'acceptation :
 **Objectif** : `node outils/synchro-drive.mjs --sortie ./oeuvres` produit le catalogue et les images depuis Drive.
 
 Critères d'acceptation :
-- Authentification par compte de service (variable `GOOGLE_COMPTE_SERVICE_JSON`), dossier racine par `DRIVE_DOSSIER_RACINE`.
+- Authentification par compte de service (variable `GOOGLE_COMPTE_SERVICE_JSON`), dossier racine par `DRIVE_DOSSIER_RACINE` ; en local, ces deux valeurs sont lues dans `.env` (jamais commité), avec un `.env.exemple` sans valeurs réelles.
 - Règles de nommage, formats, variantes WEBP, EXIF et suppression des métadonnées comme dans la spec §5-6.
 - Incrémental : un fichier inchangé (même md5) n'est ni retéléchargé ni recalculé (manifeste `oeuvres/.manifeste.json`).
 - Tests Vitest avec un faux client Drive : ajout, modification, suppression, fichier non image ignoré.
