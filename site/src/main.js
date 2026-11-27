@@ -31,7 +31,7 @@ async function demarrer() {
     return;
   }
   // Three.js et le catalogue se chargent en même temps.
-  const [catalogue, { Galerie }, { agencerSalle }, { construireSalle }, { Controles }, { montrerAide }, { creerJoystick }] = await Promise.all([
+  const [catalogue, { Galerie }, { agencerSalle }, { construireSalle }, { Controles }, { montrerAide }, { creerJoystick }, { VueOeuvre }] = await Promise.all([
     chargerCatalogue(window.location.search),
     import('./galerie.js'),
     import('./agencement.js'),
@@ -39,13 +39,17 @@ async function demarrer() {
     import('./controles.js'),
     import('./aide.js'),
     import('./joystick.js'),
+    import('./vue-oeuvre.js'),
   ]);
 
   const galerie = new Galerie(canvas);
   const salles = catalogue.salles;
 
+  let salleCourante = null;
+
   function ouvrirSalle(index) {
     const salle = salles[index];
+    salleCourante = salle;
     const agencement = agencerSalle(salle.oeuvres);
     // On libère les images de la salle quittée avant de charger celles de la nouvelle.
     galerie.images.liberer();
@@ -64,7 +68,14 @@ async function demarrer() {
 
   let controles = null;
   const masquerAide = montrerAide(aide, galerie.mobile);
+  // Vue en grand : les contrôles 3D sont en pause pendant qu'elle est ouverte.
+  const vue = new VueOeuvre({
+    taille: galerie.mobile ? 'moyen' : 'grand',
+    surOuverture: () => controles.suspendre(),
+    surFermeture: () => controles.reprendre(),
+  });
   controles = new Controles(galerie, {
+    surOeuvre: (oeuvre) => vue.ouvrir(salleCourante.oeuvres, oeuvre),
     surPorte: (porte) => ouvrirSalle(porte.cible),
     surPremierMouvement: masquerAide,
   });

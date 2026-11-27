@@ -33,6 +33,21 @@ export class Controles {
     galerie.chaqueImage((dt) => this.mettreAJour(dt));
   }
 
+  /** Met les contrôles en pause (vue en grand ouverte). */
+  suspendre() {
+    this.actif = false;
+    this.enfoncees.clear();
+    this.cible = null;
+    this.appui = null;
+    this.joystick.avant = 0;
+    this.joystick.cote = 0;
+  }
+
+  reprendre() {
+    this.actif = true;
+    this.galerie.aRedessiner = true;
+  }
+
   /** Recale les angles après un changement de salle. */
   synchroniser() {
     this.lacet = this.camera.rotation.y;
