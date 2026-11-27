@@ -209,6 +209,7 @@ export function construireSalle(agencement, { oeuvres = [], portes = [], images,
   return {
     groupe,
     sol,
+    portes,
     ciblesOeuvres,
     ciblesPortes,
     limites: { minX: -largeur / 2, maxX: largeur / 2, minZ: -profondeur / 2, maxZ: profondeur / 2 },
