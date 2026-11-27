@@ -127,7 +127,7 @@ function construireOeuvre(m, place, oeuvre, maintenant, anisotropie) {
  * @param {{mur:string, centre:number, largeur:number, hauteur:number, libelle:string, cible:string, miseEnAvant?:boolean}[]} options.portes
  * @param {import('./images.js').Images} options.images
  */
-export function construireSalle(agencement, { oeuvres = [], portes = [], images, maintenant = new Date(), anisotropie = 1, decor } = {}) {
+export function construireSalle(agencement, { oeuvres = [], portes = [], images, maintenant = new Date(), anisotropie = 1, plaque } = {}) {
   const { largeur, profondeur, hauteur } = agencement;
   const groupe = new Group();
   const m = matieres();
@@ -204,7 +204,16 @@ export function construireSalle(agencement, { oeuvres = [], portes = [], images,
     });
   }
 
-  if (decor) decor(groupe, m, textures);
+  // Plaque au mur sud (hall) : le nom de la galerie.
+  if (plaque) {
+    const texte = textePanneau(plaque, { anisotropie });
+    textures.push(texte);
+    const pose = poseContreMur('sud', 0, largeur, profondeur, 0.02);
+    const panneau = new Mesh(new PlaneGeometry(2.8, 0.7), new MeshBasicMaterial({ map: texte }));
+    panneau.position.set(pose.x, 2.2, pose.z);
+    panneau.rotation.y = pose.rotation;
+    groupe.add(panneau);
+  }
 
   return {
     groupe,
