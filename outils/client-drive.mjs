@@ -75,8 +75,9 @@ export function envelopperDrive(drive) {
 
 /** Client Drive authentifié en lecture seule avec la clé du compte de service. */
 export function creerClientDrive(cle) {
-  const client = new auth.GoogleAuth({
-    credentials: { client_email: cle.client_email, private_key: cle.private_key },
+  const client = new auth.JWT({
+    email: cle.client_email,
+    key: cle.private_key,
     scopes: ['https://www.googleapis.com/auth/drive.readonly'],
   });
   return envelopperDrive(creerDrive({ version: 'v3', auth: client }));
