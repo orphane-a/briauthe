@@ -2,12 +2,9 @@
 // Ne dessine que lorsque quelque chose a changé, pour épargner la batterie des téléphones.
 import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Images } from './images.js';
-import { COULEURS, HAUTEUR_YEUX, ratioPixels } from './rendu.js';
+import { COULEURS, estMobile, HAUTEUR_YEUX, ratioPixels } from './rendu.js';
 
-/** Téléphone ou tablette : écran tactile sans souris. */
-export function estMobile() {
-  return window.matchMedia?.('(pointer: coarse)').matches ?? false;
-}
+export { estMobile };
 
 export class Galerie {
   constructor(canvas) {

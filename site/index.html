@@ -4,18 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2B2D31">
-<meta name="description" content="Briauthé, une galerie d'art à visiter en 3D.">
 <title>Briauthé</title>
+<meta name="description" content="Briauthé, une galerie d'art à visiter en 3D, sur ordinateur ou sur téléphone.">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<!-- Aperçu quand on envoie le lien par message -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Briauthé">
+<meta property="og:title" content="Briauthé, une galerie d'art à visiter">
+<meta property="og:description" content="Entre dans la galerie et promène-toi de salle en salle, sur ordinateur ou sur téléphone.">
+<meta property="og:url" content="https://xn--briauth-hya.fr/">
+<meta property="og:image" content="https://xn--briauth-hya.fr/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Briauthé, galerie d'art">
+<meta name="twitter:card" content="summary_large_image">
 </head>
-<body>
+<body data-mode="accueil">
 <canvas id="scene" tabindex="0" aria-label="Galerie en 3D. Flèches pour avancer et tourner, Entrée pour ouvrir l’oeuvre au centre."></canvas>
 <div class="aide" id="aide" role="status" hidden></div>
 <header class="bandeau">
   <span class="marque">Briauthé</span>
   <span class="nom-salle" id="nom-salle"></span>
 </header>
+<button type="button" class="bouton-liste-3d" id="liste-3d" aria-label="Voir les oeuvres en liste">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor"/></svg>
+</button>
 <div class="fondu" id="fondu" aria-hidden="true"></div>
-<p class="etat" id="etat" role="status">Ouverture de la galerie…</p>
+
+<main class="accueil" id="accueil">
+  <div class="accueil-contenu">
+    <h1 class="accueil-titre">Briauthé</h1>
+    <div class="dedicace"><!--DEDICACE--></div>
+    <button type="button" class="bouton-principal" id="entrer">Entrer dans la galerie</button>
+    <div class="progression" id="progression" role="progressbar" aria-label="Chargement de la galerie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+      <div class="barre"><div class="barre-remplie" id="barre"></div></div>
+      <p class="progression-texte" id="progression-texte" aria-live="polite">Préparation de la galerie… 0 %</p>
+    </div>
+    <p class="accueil-erreur" role="alert" hidden></p>
+    <button type="button" class="lien-liste" id="voir-liste">Voir en liste</button>
+  </div>
+</main>
+
+<p class="etat" id="etat" role="status" hidden></p>
+<noscript><p class="etat">Pour visiter la galerie, il faut activer JavaScript dans ton navigateur.</p></noscript>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

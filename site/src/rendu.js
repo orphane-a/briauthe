@@ -17,3 +17,8 @@ export function ratioPixels(ratioEcran) {
   if (!Number.isFinite(ratio) || ratio <= 0) return 1;
   return Math.min(ratio, 2);
 }
+
+/** Téléphone ou tablette : écran tactile sans souris. */
+export function estMobile() {
+  return typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+}
