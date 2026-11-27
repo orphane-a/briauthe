@@ -74,7 +74,7 @@ export class Controles {
 
   appuyer(e) {
     if (!this.actif || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    this.canvas.setPointerCapture?.(e.pointerId);
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
     this.appui = { id: e.pointerId, x: e.clientX, y: e.clientY, depart: { x: e.clientX, y: e.clientY }, temps: performance.now() };
   }
 

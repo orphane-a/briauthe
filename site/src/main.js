@@ -1,6 +1,10 @@
 import './styles.css';
 import { chargerCatalogue } from './catalogue.js';
 
+// iOS ignore user-scalable=no : on bloque aussi le pincement et le double-toucher.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => { if (e.target !== document.getElementById('scene')) e.preventDefault(); });
+
 const canvas = document.getElementById('scene');
 const etat = document.getElementById('etat');
 const nomSalle = document.getElementById('nom-salle');
@@ -27,13 +31,14 @@ async function demarrer() {
     return;
   }
   // Three.js et le catalogue se chargent en même temps.
-  const [catalogue, { Galerie }, { agencerSalle }, { construireSalle }, { Controles }, { montrerAide }] = await Promise.all([
+  const [catalogue, { Galerie }, { agencerSalle }, { construireSalle }, { Controles }, { montrerAide }, { creerJoystick }] = await Promise.all([
     chargerCatalogue(window.location.search),
     import('./galerie.js'),
     import('./agencement.js'),
     import('./salle3d.js'),
     import('./controles.js'),
     import('./aide.js'),
+    import('./joystick.js'),
   ]);
 
   const galerie = new Galerie(canvas);
@@ -62,6 +67,11 @@ async function demarrer() {
   controles = new Controles(galerie, {
     surPorte: (porte) => ouvrirSalle(porte.cible),
     surPremierMouvement: masquerAide,
+  });
+  // Joystick sur les écrans tactiles ; il apparaît aussi au premier toucher sur un écran hybride.
+  let joystick = galerie.mobile ? creerJoystick(document.body, controles) : null;
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && !joystick) joystick = creerJoystick(document.body, controles);
   });
   ouvrirSalle(0);
   etat.hidden = true;
