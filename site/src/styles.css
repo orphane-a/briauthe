@@ -3,6 +3,8 @@
   --creme: #F4F1EC;
   --gris-clair: #D9DBDE;
   --bordeaux: #6D1A2B;
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 html, body {
@@ -13,8 +15,10 @@ html, body {
 body {
   background: var(--anthracite);
   color: var(--creme);
-  font-family: system-ui, sans-serif;
+  font-family: var(--sans);
   overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #scene {
@@ -24,43 +28,57 @@ body {
   height: 100%;
   display: block;
   touch-action: none;
+  outline: none;
 }
 
-.titre {
+.bandeau {
   position: fixed;
-  top: max(32px, env(safe-area-inset-top));
-  left: 0;
-  right: 0;
-  padding: 0 16px;
-  text-align: center;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(43, 45, 49, 0.78);
   pointer-events: none;
+  max-width: calc(100vw - 32px - 56px);
+  box-sizing: border-box;
 }
 
-.titre h1 {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(44px, 11vw, 112px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin: 0;
-  color: var(--anthracite);
-}
-
-.titre .barre {
-  width: 64px;
-  height: 3px;
-  background: var(--bordeaux);
-  margin: 20px auto 0;
-}
-
-.titre p {
-  color: var(--anthracite);
+.marque {
+  font-family: var(--serif);
   font-size: 18px;
-  margin: 14px 0 0;
 }
 
-/* Sans WebGL : on garde la page d'attente sur fond anthracite. */
+.nom-salle {
+  font-size: 14px;
+  color: var(--gris-clair);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nom-salle:not(:empty)::before {
+  content: '·';
+  margin-right: 10px;
+}
+
+.etat {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 20px;
+  color: var(--creme);
+  background: var(--anthracite);
+}
+
+.etat[hidden] { display: none; }
+
 body.sans-webgl #scene { display: none; }
-body.sans-webgl .titre { top: 50%; transform: translateY(-50%); }
-body.sans-webgl .titre h1,
-body.sans-webgl .titre p { color: var(--creme); }
-body.sans-webgl .titre p { color: var(--gris-clair); }

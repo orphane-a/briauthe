@@ -28,5 +28,6 @@ Sur le serveur, `/srv/briauthe-<env>/oeuvres` (images et catalogue venus de Driv
 ## Organisation
 
 - site : sources du site (Vite + Three.js) ; site/public est copié tel quel.
+- outils : scripts Node (`node outils/generer-demo.mjs` régénère le catalogue de démo de site/public/demo).
 - deploy : docker compose, nginx et script de déploiement.
 - docs/mvp : spec et tickets du MVP.

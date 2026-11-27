@@ -1,0 +1,389 @@
+{
+  "genere_le": "2026-11-27T12:00:00+01:00",
+  "salles": [
+    {
+      "id": "aquarelles",
+      "nom": "Aquarelles",
+      "oeuvres": [
+        {
+          "id": "demo-aqu-01",
+          "titre": "Le port au matin",
+          "ajoutee_le": "2026-11-27",
+          "largeur": 2000,
+          "hauteur": 2600,
+          "images": {
+            "grand": "aquarelles/demo-aqu-01-1600.webp",
+            "moyen": "aquarelles/demo-aqu-01-1024.webp",
+            "mini": "aquarelles/demo-aqu-01-256.webp"
+          }
+        },
+        {
+          "id": "demo-aqu-02",
+          "titre": "Brume sur la Loire",
+          "ajoutee_le": "2026-11-24",
+          "largeur": 2800,
+          "hauteur": 2100,
+          "images": {
+            "grand": "aquarelles/demo-aqu-02-1600.webp",
+            "moyen": "aquarelles/demo-aqu-02-1024.webp",
+            "mini": "aquarelles/demo-aqu-02-256.webp"
+          }
+        },
+        {
+          "id": "demo-aqu-03",
+          "titre": "Jardin d’hiver",
+          "ajoutee_le": "2026-11-21",
+          "largeur": 3000,
+          "hauteur": 2000,
+          "images": {
+            "grand": "aquarelles/demo-aqu-03-1600.webp",
+            "moyen": "aquarelles/demo-aqu-03-1024.webp",
+            "mini": "aquarelles/demo-aqu-03-256.webp"
+          }
+        },
+        {
+          "id": "demo-aqu-04",
+          "titre": "Les toits rouges",
+          "ajoutee_le": "2026-11-18",
+          "largeur": 2000,
+          "hauteur": 3000,
+          "images": {
+            "grand": "aquarelles/demo-aqu-04-1600.webp",
+            "moyen": "aquarelles/demo-aqu-04-1024.webp",
+            "mini": "aquarelles/demo-aqu-04-256.webp"
+          }
+        },
+        {
+          "id": "demo-aqu-05",
+          "titre": "Marée basse",
+          "ajoutee_le": "2026-11-15",
+          "largeur": 2400,
+          "hauteur": 2400,
+          "images": {
+            "grand": "aquarelles/demo-aqu-05-1600.webp",
+            "moyen": "aquarelles/demo-aqu-05-1024.webp",
+            "mini": "aquarelles/demo-aqu-05-256.webp"
+          }
+        },
+        {
+          "id": "demo-aqu-06",
+          "titre": "Cerisiers en avril",
+          "ajoutee_le": "2026-11-12",
+          "largeur": 3200,
+          "hauteur": 1800,
+          "images": {
+            "grand": "aquarelles/demo-aqu-06-1600.webp",
+            "moyen": "aquarelles/demo-aqu-06-1024.webp",
+            "mini": "aquarelles/demo-aqu-06-256.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "paysages-imaginaires",
+      "nom": "Paysages imaginaires",
+      "oeuvres": [
+        {
+          "id": "demo-pay-01",
+          "titre": "Colline bordeaux",
+          "ajoutee_le": "2026-11-27",
+          "largeur": 2400,
+          "hauteur": 2400,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-01-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-01-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-01-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-02",
+          "titre": "Le grand silence",
+          "ajoutee_le": "2026-11-24",
+          "largeur": 3200,
+          "hauteur": 1800,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-02-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-02-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-02-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-03",
+          "titre": "Soleil couchant n°1",
+          "ajoutee_le": "2026-11-21",
+          "largeur": 2000,
+          "hauteur": 2600,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-03-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-03-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-03-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-04",
+          "titre": "Soleil couchant n°2",
+          "ajoutee_le": "2026-11-18",
+          "largeur": 2800,
+          "hauteur": 2100,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-04-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-04-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-04-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-05",
+          "titre": "Rivière de verre",
+          "ajoutee_le": "2026-11-15",
+          "largeur": 3000,
+          "hauteur": 2000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-05-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-05-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-05-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-06",
+          "titre": "La forêt bleue",
+          "ajoutee_le": "2026-11-12",
+          "largeur": 2000,
+          "hauteur": 3000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-06-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-06-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-06-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-07",
+          "titre": "Dunes",
+          "ajoutee_le": "2026-11-09",
+          "largeur": 2400,
+          "hauteur": 2400,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-07-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-07-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-07-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-08",
+          "titre": "Orage sur la mer",
+          "ajoutee_le": "2026-11-06",
+          "largeur": 3200,
+          "hauteur": 1800,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-08-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-08-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-08-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-09",
+          "titre": "Les trois lunes",
+          "ajoutee_le": "2026-11-03",
+          "largeur": 2000,
+          "hauteur": 2600,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-09-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-09-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-09-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-10",
+          "titre": "Ville flottante",
+          "ajoutee_le": "2026-10-31",
+          "largeur": 2800,
+          "hauteur": 2100,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-10-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-10-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-10-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-11",
+          "titre": "Champ de lavande",
+          "ajoutee_le": "2026-10-28",
+          "largeur": 3000,
+          "hauteur": 2000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-11-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-11-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-11-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-12",
+          "titre": "Le phare",
+          "ajoutee_le": "2026-10-25",
+          "largeur": 2000,
+          "hauteur": 3000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-12-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-12-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-12-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-13",
+          "titre": "Aube",
+          "ajoutee_le": "2026-10-22",
+          "largeur": 2400,
+          "hauteur": 2400,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-13-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-13-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-13-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-14",
+          "titre": "Archipel",
+          "ajoutee_le": "2026-10-19",
+          "largeur": 3200,
+          "hauteur": 1800,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-14-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-14-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-14-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-15",
+          "titre": "Vent du nord",
+          "ajoutee_le": "2026-11-25",
+          "largeur": 2000,
+          "hauteur": 2600,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-15-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-15-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-15-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-16",
+          "titre": "Le pont",
+          "ajoutee_le": "2026-11-22",
+          "largeur": 2800,
+          "hauteur": 2100,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-16-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-16-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-16-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-17",
+          "titre": "Falaises",
+          "ajoutee_le": "2026-11-19",
+          "largeur": 3000,
+          "hauteur": 2000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-17-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-17-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-17-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-18",
+          "titre": "Neige tardive",
+          "ajoutee_le": "2026-11-16",
+          "largeur": 2000,
+          "hauteur": 3000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-18-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-18-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-18-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-19",
+          "titre": "Clairière",
+          "ajoutee_le": "2026-11-13",
+          "largeur": 2400,
+          "hauteur": 2400,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-19-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-19-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-19-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-20",
+          "titre": "Le lac gelé",
+          "ajoutee_le": "2026-11-10",
+          "largeur": 3200,
+          "hauteur": 1800,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-20-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-20-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-20-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-21",
+          "titre": "Mirage",
+          "ajoutee_le": "2026-11-07",
+          "largeur": 2000,
+          "hauteur": 2600,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-21-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-21-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-21-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-22",
+          "titre": "Volcan endormi",
+          "ajoutee_le": "2026-11-04",
+          "largeur": 2800,
+          "hauteur": 2100,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-22-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-22-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-22-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-23",
+          "titre": "Prairie",
+          "ajoutee_le": "2026-11-01",
+          "largeur": 3000,
+          "hauteur": 2000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-23-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-23-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-23-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-24",
+          "titre": "Les nuages",
+          "ajoutee_le": "2026-10-29",
+          "largeur": 2000,
+          "hauteur": 3000,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-24-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-24-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-24-256.webp"
+          }
+        },
+        {
+          "id": "demo-pay-25",
+          "titre": "Nuit d’été",
+          "ajoutee_le": "2026-10-26",
+          "largeur": 2400,
+          "hauteur": 2400,
+          "images": {
+            "grand": "paysages-imaginaires/demo-pay-25-1600.webp",
+            "moyen": "paysages-imaginaires/demo-pay-25-1024.webp",
+            "mini": "paysages-imaginaires/demo-pay-25-256.webp"
+          }
+        }
+      ]
+    }
+  ]
+}
