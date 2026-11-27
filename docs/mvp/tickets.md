@@ -99,11 +99,11 @@ Critères d'acceptation :
 - Illustration de l'artiste et bulles de texte sur l'accueil et le hall, si Anne fournit les images (sinon on s'en passe).
 - Contrastes 4.5:1 minimum, cibles tactiles de 44 px minimum.
 
-Points à trancher par Anne avant de commencer :
-- Bouton « Activer le son » : retiré (le son est hors MVP, spec §8) ?
-- Champs « Technique » et « Année » de la vue oeuvre : retirés, ou lus depuis la description Drive ?
-- Texte « Environ 10 secondes de chargement en 4G » : remplacé (objectif : moins de 4 s) ?
-- Hall : garder la pièce actuelle avec une porte par salle, ou passer au hall à 8 côtés avec passages de la maquette ?
+Décisions d'Anne (27 nov.) :
+- Pas de bouton « Activer le son » (le son est hors MVP, spec §8).
+- Pas de champs « Technique » ni « Année » dans la vue oeuvre : à voir plus tard, en évolution.
+- Pas de texte « Environ 10 secondes de chargement en 4G » sur l'accueil.
+- Le hall s'adapte au nombre de dossiers du Drive : une porte par salle (comme au ticket 6), quel que soit leur nombre. On reprend le style de la maquette (nom de la salle au-dessus de la porte, nombre d'oeuvres), pas sa forme fixe à 3 passages. Le plan du hall et la bulle de l'artiste (« N salles à découvrir ») suivent aussi ce nombre.
 
 ## 10. Performance et finitions mobiles
 
