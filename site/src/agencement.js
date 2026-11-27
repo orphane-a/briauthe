@@ -136,3 +136,67 @@ export function agencerSalle(oeuvres) {
     }),
   };
 }
+
+/** Regard (lacet) tourné vers l'intérieur de la pièce, dos au mur donné. Lacet 0 = vers le nord (-z). */
+export function regardDepuisMur(mur) {
+  return { nord: Math.PI, sud: 0, est: Math.PI / 2, ouest: -Math.PI / 2 }[mur] ?? 0;
+}
+
+/** Point d'arrivée devant une porte, à une distance donnée, en regardant vers l'intérieur. */
+export function departDevant(porte, largeur, profondeur, distance = 1.6) {
+  const L = largeur / 2;
+  const P = profondeur / 2;
+  const positions = {
+    nord: { x: porte.centre, z: -P + distance },
+    sud: { x: porte.centre, z: P - distance },
+    est: { x: L - distance, z: porte.centre },
+    ouest: { x: -L + distance, z: porte.centre },
+  };
+  return { ...positions[porte.mur], regard: regardDepuisMur(porte.mur) };
+}
+
+export const REGLES_HALL = Object.freeze({ coteMin: 8, espacePortes: 1.6 });
+
+/**
+ * Hall d'entrée : une porte par salle, dans l'ordre du catalogue,
+ * sur le mur nord (de gauche à droite), puis le mur est, puis le mur ouest.
+ * On arrive près du mur sud, face au nord.
+ */
+export function agencerHall(nombreSalles) {
+  const largeurs = Array(nombreSalles).fill(REGLES.porteLargeur);
+  const segmentsHall = (largeur, profondeur) => {
+    const L = largeur / 2;
+    const P = profondeur / 2;
+    const marge = 0.6; // pas de porte collée dans un angle
+    return [
+      { mur: 'nord', debut: [-L + marge, -P], dir: [1, 0], longueur: largeur - 2 * marge, rotation: 0 },
+      { mur: 'est', debut: [L, -P + marge], dir: [0, 1], longueur: profondeur - 2 * marge - 2.5, rotation: -Math.PI / 2 },
+      { mur: 'ouest', debut: [-L, P - marge - 2.5], dir: [0, -1], longueur: profondeur - 2 * marge - 2.5, rotation: Math.PI / 2 },
+    ];
+  };
+  let largeur = REGLES_HALL.coteMin;
+  let profondeur = REGLES_HALL.coteMin;
+  let placements = remplirSegments(largeurs, segmentsHall(largeur, profondeur), REGLES_HALL.espacePortes);
+  let garde = 0;
+  while (!placements && garde < 1000) {
+    if (largeur <= profondeur) largeur += 1;
+    else profondeur += 1;
+    placements = remplirSegments(largeurs, segmentsHall(largeur, profondeur), REGLES_HALL.espacePortes);
+    garde += 1;
+  }
+  const portes = (placements ?? []).map((p) => ({
+    index: p.index,
+    mur: p.mur,
+    centre: p.mur === 'nord' ? p.x : p.z,
+    largeur: REGLES.porteLargeur,
+    hauteur: REGLES.porteHauteur,
+  }));
+  return {
+    largeur,
+    profondeur,
+    hauteur: REGLES.hauteurMurs,
+    portes,
+    oeuvres: [],
+    depart: { x: 0, z: profondeur / 2 - 1.8, regard: 0 },
+  };
+}
