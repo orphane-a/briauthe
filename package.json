@@ -17,6 +17,8 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@googleapis/drive": "27.1.0",
+    "heic-convert": "2.1.0",
     "sharp": "0.35.5",
     "vite": "8.4.0",
     "vitest": "5.1.2"
