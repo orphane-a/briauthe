@@ -35,7 +35,7 @@ export class Images {
           });
         };
         if (this.enCours < 4) lancer();
-        else this.file.push(lancer);
+        else this.file.push({ url, lancer });
       });
       this.cache.set(url, promesse);
     }
@@ -44,8 +44,8 @@ export class Images {
 
   suivant() {
     this.enCours -= 1;
-    const lancer = this.file.shift();
-    if (lancer) lancer();
+    const attente = this.file.shift();
+    if (attente) attente.lancer();
   }
 
   /** Appelle afficher(texture) avec la miniature, puis avec la bonne taille. */
@@ -60,14 +60,18 @@ export class Images {
     for (const o of oeuvres) this.texture(o.images.mini).catch(() => {});
   }
 
-  /** Libère toutes les textures sauf celles des adresses gardées. */
+  /**
+   * Libère toutes les textures sauf celles des adresses gardées : la mémoire de la carte graphique
+   * est rendue dès qu'on quitte une salle (spec §7).
+   */
   liberer(garder = new Set()) {
     for (const [url, promesse] of this.cache) {
       if (garder.has(url)) continue;
       this.cache.delete(url);
       promesse.then((t) => t.dispose()).catch(() => {});
     }
-    // Les téléchargements pas encore commencés ne servent plus à rien.
-    this.file.length = 0;
+    // Les téléchargements pas encore commencés et devenus inutiles sont abandonnés ; ceux des adresses
+    // gardées restent dans la file, sinon leur promesse ne se terminerait jamais (image grise au mur).
+    this.file = this.file.filter((attente) => garder.has(attente.url));
   }
 }

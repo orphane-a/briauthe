@@ -102,6 +102,8 @@ async function preparer3D() {
   const { adressePour, distancePorte, salleDepuisAdresse, salleLaPlusRecente } = navigation;
 
   const galerie = new Galerie(canvas);
+  // En développement seulement : accès depuis la console pour vérifier mémoire et réglages.
+  if (import.meta.env.DEV) window.briautheDev = { galerie };
   const salles = catalogue.salles;
   const plusRecente = salleLaPlusRecente(salles);
 

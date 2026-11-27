@@ -2,7 +2,9 @@
 // Ne dessine que lorsque quelque chose a changé, pour épargner la batterie des téléphones.
 import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { Images } from './images.js';
-import { COULEURS, estMobile, HAUTEUR_YEUX, ratioPixels } from './rendu.js';
+import {
+  AjusteurRatio, COULEURS, estMobile, HAUTEUR_YEUX, ratioPixels, reglagesRendu,
+} from './rendu.js';
 
 export { estMobile };
 
@@ -10,9 +12,13 @@ export class Galerie {
   constructor(canvas) {
     this.canvas = canvas;
     this.mobile = estMobile();
-    this.renderer = new WebGLRenderer({ canvas, antialias: !this.mobile || window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(ratioPixels(window.devicePixelRatio));
-    this.anisotropie = Math.min(this.mobile ? 2 : 8, this.renderer.capabilities.getMaxAnisotropy());
+    this.reglages = reglagesRendu(this.mobile, window.devicePixelRatio);
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.reglages.antialias, powerPreference: 'high-performance' });
+    // Pas d'ombres portées en temps réel (spec §7) : l'éclairage doux suffit.
+    this.renderer.shadowMap.enabled = this.reglages.ombres;
+    this.ajusteur = new AjusteurRatio(this.reglages.ratioMax, { fpsCible: this.reglages.fpsCible });
+    this.renderer.setPixelRatio(this.ajusteur.ratio);
+    this.anisotropie = Math.min(this.reglages.anisotropieMax, this.renderer.capabilities.getMaxAnisotropy());
 
     this.scene = new Scene();
     this.scene.background = new Color(COULEURS.anthracite);
@@ -21,7 +27,7 @@ export class Galerie {
     this.camera.position.set(0, HAUTEUR_YEUX, 0);
 
     // Téléphone : images « moyen » ; ordinateur : « grand ».
-    this.images = new Images(this.mobile ? 'moyen' : 'grand', this.anisotropie);
+    this.images = new Images(this.reglages.taille, this.anisotropie);
     this.salle = null;
     this.aRedessiner = true;
     this.avantImage = [];
@@ -30,8 +36,10 @@ export class Galerie {
     this.redimensionner();
 
     let precedent = performance.now();
+    let dessineeAvant = false;
     this.renderer.setAnimationLoop((maintenant) => {
-      const dt = Math.min((maintenant - precedent) / 1000, 0.1);
+      const ecart = (maintenant - precedent) / 1000;
+      const dt = Math.min(ecart, 0.1);
       precedent = maintenant;
       for (const tache of this.avantImage) if (tache(dt)) this.aRedessiner = true;
       if (this.salle?.groupe.userData.aRedessiner) {
@@ -40,7 +48,13 @@ export class Galerie {
       }
       if (this.aRedessiner) {
         this.aRedessiner = false;
+        // Cadence mesurée seulement sur des images dessinées à la suite (on bouge) ; si l'appareil peine,
+        // la résolution baisse d'un palier.
+        if (dessineeAvant && this.ajusteur.mesurer(ecart) !== null) this.redimensionner();
         this.renderer.render(this.scene, this.camera);
+        dessineeAvant = true;
+      } else {
+        dessineeAvant = false;
       }
     });
   }
@@ -53,7 +67,7 @@ export class Galerie {
   redimensionner() {
     const largeur = window.innerWidth;
     const hauteur = window.innerHeight;
-    this.renderer.setPixelRatio(ratioPixels(window.devicePixelRatio));
+    this.renderer.setPixelRatio(Math.min(this.ajusteur.ratio, ratioPixels(window.devicePixelRatio)));
     this.renderer.setSize(largeur, hauteur, false);
     this.camera.aspect = largeur / hauteur;
     // En portrait, on élargit un peu le champ pour ne pas avoir l'impression de regarder par un tube.
