@@ -1,7 +1,7 @@
 // Textes dessinés dans un canvas pour la 3D : cartels des oeuvres et panneaux au-dessus des portes.
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
-const SERIF = 'Georgia, "Times New Roman", serif';
+const SERIF = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 function texture(canvas, anisotropie) {
@@ -45,7 +45,7 @@ export function texteCartel(titre, nouveau, anisotropie = 1) {
 
   let y = 34;
   if (nouveau) {
-    ctx.font = `600 26px ${SANS}`;
+    ctx.font = `600 30px ${SANS}`;
     const largeur = ctx.measureText('Nouveau').width + 28;
     ctx.fillStyle = '#6D1A2B';
     ctx.beginPath();
@@ -58,7 +58,7 @@ export function texteCartel(titre, nouveau, anisotropie = 1) {
   }
   ctx.fillStyle = '#2B2D31';
   ctx.textBaseline = 'top';
-  ctx.font = `italic 40px ${SERIF}`;
+  ctx.font = `italic 600 44px ${SERIF}`;
   const lignes = couper(ctx, titre, 444, nouveau ? 2 : 3);
   for (const ligne of lignes) {
     ctx.fillText(ligne, 28, y);
@@ -67,34 +67,66 @@ export function texteCartel(titre, nouveau, anisotropie = 1) {
   return texture(canvas, anisotropie);
 }
 
-/** Panneau au-dessus d'une porte : nom de la salle en serif crème sur anthracite. Proportions 4 : 1. */
-export function textePanneau(nom, { miseEnAvant = false, anisotropie = 1 } = {}) {
+/**
+ * Nom peint sur le mur au-dessus d'un passage (ou plaque du hall), sur fond transparent :
+ * petit surtitre espacé, nom en grand serif, sous-titre entre deux filets ou pastille « Nouveautés ».
+ * clair : texte crème (sur le pan bordeaux) ; sinon bordeaux foncé sur le mur crème. Proportions 3,17 : 1.
+ */
+export function textePanneau(nom, {
+  surtitre = '', sousTitre = '', miseEnAvant = false, clair = false, grand = false, anisotropie = 1,
+} = {}) {
+  const L = 1024;
+  const H = 324;
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
+  canvas.width = L;
+  canvas.height = H;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = miseEnAvant ? '#6D1A2B' : '#2B2D31';
-  ctx.fillRect(0, 0, 1024, 256);
-  ctx.fillStyle = '#F4F1EC';
+  const principal = clair ? '#F4F1EC' : '#4A1020';
+  const secondaire = clair ? '#E3D3D6' : '#6B3A45';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  let taille = 96;
-  ctx.font = `${taille}px ${SERIF}`;
-  while (taille > 40 && ctx.measureText(nom).width > 940) {
-    taille -= 4;
-    ctx.font = `${taille}px ${SERIF}`;
+  // Capitales espacées (espaces fines entre les lettres : letterSpacing n'existe pas partout).
+  const espacer = (texte) => texte.toUpperCase().split('').join('\u200A\u200A');
+
+  if (surtitre) {
+    ctx.font = `600 34px ${SANS}`;
+    ctx.fillStyle = secondaire;
+    ctx.fillText(espacer(surtitre), L / 2, 40);
   }
-  const lignes = couper(ctx, nom, 940, 2);
-  const hauteurLigne = taille * 1.1;
-  let y = 128 - ((lignes.length - 1) * hauteurLigne) / 2 - (miseEnAvant ? 22 : 0);
+  let taille = grand ? 200 : 140;
+  ctx.font = `600 ${taille}px ${SERIF}`;
+  while (taille > 84 && ctx.measureText(nom).width > 960) {
+    taille -= 6;
+    ctx.font = `600 ${taille}px ${SERIF}`;
+  }
+  ctx.fillStyle = principal;
+  const lignes = couper(ctx, nom, 960, 2);
+  const hauteurLigne = taille * 0.95;
+  const yCentre = grand ? 185 : 152;
+  let y = yCentre - ((lignes.length - 1) * hauteurLigne) / 2;
   for (const ligne of lignes) {
-    ctx.fillText(ligne, 512, y);
+    ctx.fillText(ligne, L / 2, y);
     y += hauteurLigne;
   }
+
   if (miseEnAvant) {
-    ctx.font = `600 34px ${SANS}`;
-    ctx.fillStyle = '#D9DBDE';
-    ctx.fillText('NOUVEAUTÉS', 512, 214);
+    ctx.font = `600 30px ${SANS}`;
+    const libelle = espacer('Nouveautés');
+    const largeur = ctx.measureText(libelle).width + 44;
+    ctx.fillStyle = clair ? '#F4F1EC' : '#6D1A2B';
+    ctx.beginPath();
+    ctx.roundRect(L / 2 - largeur / 2, 250, largeur, 54, 27);
+    ctx.fill();
+    ctx.fillStyle = clair ? '#6D1A2B' : '#F4F1EC';
+    ctx.fillText(libelle, L / 2, 278);
+  } else if (sousTitre) {
+    ctx.font = `500 38px ${SANS}`;
+    ctx.fillStyle = secondaire;
+    const largeur = ctx.measureText(sousTitre).width;
+    ctx.fillText(sousTitre, L / 2, 278);
+    ctx.fillStyle = principal;
+    ctx.fillRect(L / 2 - largeur / 2 - 80, 277, 56, 2);
+    ctx.fillRect(L / 2 + largeur / 2 + 24, 277, 56, 2);
   }
   return texture(canvas, anisotropie);
 }

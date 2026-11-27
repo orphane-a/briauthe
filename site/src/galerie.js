@@ -1,6 +1,8 @@
 // Moteur de la galerie : rendu Three.js, caméra à hauteur d'yeux, salle affichée.
 // Ne dessine que lorsque quelque chose a changé, pour épargner la batterie des téléphones.
-import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import {
+  Color, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer,
+} from 'three';
 import { Images } from './images.js';
 import {
   AjusteurRatio, COULEURS, estMobile, HAUTEUR_YEUX, ratioPixels, reglagesRendu,
@@ -16,6 +18,9 @@ export class Galerie {
     this.renderer = new WebGLRenderer({ canvas, antialias: this.reglages.antialias, powerPreference: 'high-performance' });
     // Pas d'ombres portées en temps réel (spec §7) : l'éclairage doux suffit.
     this.renderer.shadowMap.enabled = this.reglages.ombres;
+    // Rendu doux des lumières chaudes, sans brûler le crème des murs.
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     this.ajusteur = new AjusteurRatio(this.reglages.ratioMax, { fpsCible: this.reglages.fpsCible });
     this.renderer.setPixelRatio(this.ajusteur.ratio);
     this.anisotropie = Math.min(this.reglages.anisotropieMax, this.renderer.capabilities.getMaxAnisotropy());

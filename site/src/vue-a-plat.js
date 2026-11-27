@@ -98,7 +98,7 @@ export class VueAPlat {
           pastille.textContent = 'Nouveau';
           bouton.append(pastille);
         }
-        bouton.addEventListener('click', () => this.vue.ouvrir(salle.oeuvres, oeuvre));
+        bouton.addEventListener('click', () => this.vue.ouvrir(salle.oeuvres, oeuvre, { salle: salle.nom }));
         li.append(bouton);
         grille.append(li);
       }

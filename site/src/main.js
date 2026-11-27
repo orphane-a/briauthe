@@ -13,6 +13,8 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
 const etat = $('etat');
 const nomSalle = $('nom-salle');
+const surtitreSalle = $('surtitre-salle');
+const boutonHall = $('retour-hall');
 const aide = $('aide');
 const fondu = $('fondu');
 const accueil = $('accueil');
@@ -37,6 +39,17 @@ function webglDisponible() {
 }
 
 const attendre = (ms) => new Promise((resoudre) => { setTimeout(resoudre, ms); });
+
+const nombreOeuvres = (n) => (n > 1 ? `${n} oeuvres` : `${n} oeuvre`);
+
+/** La police des titres doit être prête avant de peindre les noms sur les murs (2 s au plus). */
+function policesPretes() {
+  if (!document.fonts?.load) return Promise.resolve();
+  return Promise.race([
+    document.fonts.load('600 64px "Cormorant Garamond"').catch(() => {}),
+    attendre(2000),
+  ]);
+}
 
 /** accueil | 3d | liste : pilote aussi l'affichage (body[data-mode]). */
 let mode = 'accueil';
@@ -97,6 +110,7 @@ async function preparer3D() {
     import('./aide.js'),
     import('./joystick.js'),
     import('./navigation.js'),
+    policesPretes(),
   ]);
   const { agencerSalle, agencerHall, departDevant } = agencement;
   const { adressePour, distancePorte, salleDepuisAdresse, salleLaPlusRecente } = navigation;
@@ -128,15 +142,19 @@ async function preparer3D() {
         const portes = hall.portes.map((p) => ({
           ...p,
           libelle: salles[p.index].nom,
+          surtitre: `Salle ${String(p.index + 1).padStart(2, '0')}`,
+          sousTitre: nombreOeuvres(salles[p.index].oeuvres.length),
           cible: p.index,
           miseEnAvant: p.index === plusRecente,
         }));
         // Dans le hall, aucune image d'oeuvre n'est chargée.
         galerie.images.liberer();
-        const construite = construireSalle(hall, { portes, plaque: 'Briauthé', anisotropie: galerie.anisotropie });
+        const construite = construireSalle(hall, {
+          portes, plaque: 'Briauthé', anisotropie: galerie.anisotropie, reflets: !galerie.mobile,
+        });
         const porteQuittee = portes.find((p) => p.cible === depuis);
         const depart = porteQuittee ? departDevant(porteQuittee, hall.largeur, hall.profondeur) : hall.depart;
-        return { construite, depart, plan: hall, nom: '' };
+        return { construite, depart, plan: hall, nom: 'Hall', surtitre: '' };
       }
       const salle = salles[index];
       const a = agencerSalle(salle.oeuvres);
@@ -144,11 +162,14 @@ async function preparer3D() {
       galerie.images.liberer(new Set(salle.oeuvres.flatMap((o) => [o.images.mini, o.images[taille]])));
       const construite = construireSalle(a, {
         oeuvres: salle.oeuvres,
-        portes: [{ ...a.porte, libelle: 'Hall', cible: -1 }],
+        portes: [{ ...a.porte, libelle: 'Hall', surtitre: 'Retour au', cible: -1 }],
         images: galerie.images,
         anisotropie: galerie.anisotropie,
+        reflets: !galerie.mobile,
       });
-      return { construite, depart: a.depart, plan: a, nom: salle.nom };
+      return {
+        construite, depart: a.depart, plan: a, nom: salle.nom, surtitre: `Salle ${index + 1} sur ${salles.length}`,
+      };
     }
 
     function entrer(index, { depuis = null, adresse = true } = {}) {
@@ -159,7 +180,9 @@ async function preparer3D() {
       plan = piece.plan;
       prechargees = new Set();
       nomSalle.textContent = piece.nom;
-      document.title = piece.nom ? `${piece.nom} · Briauthé` : 'Briauthé';
+      surtitreSalle.textContent = piece.surtitre;
+      document.body.dataset.piece = index < 0 ? 'hall' : 'salle';
+      document.title = index >= 0 ? `${piece.nom} · Briauthé` : 'Briauthé';
       if (adresse) {
         const cible = adressePour(index < 0 ? null : salles[index]);
         if (window.location.hash !== cible && !(cible === '#' && !window.location.hash)) {
@@ -185,7 +208,7 @@ async function preparer3D() {
 
     const masquerAide = montrerAide(aide, galerie.mobile);
     controles = new Controles(galerie, {
-      surOeuvre: (oeuvre) => { if (ici >= 0) vue.ouvrir(salles[ici].oeuvres, oeuvre); },
+      surOeuvre: (oeuvre) => { if (ici >= 0) vue.ouvrir(salles[ici].oeuvres, oeuvre, { salle: salles[ici].nom }); },
       surPorte: (porte) => allerA(porte.cible),
       surPremierMouvement: masquerAide,
     });
@@ -208,6 +231,8 @@ async function preparer3D() {
     window.addEventListener('pointerdown', (e) => {
       if (mode === '3d' && e.pointerType === 'touch' && !joystick) joystick = creerJoystick(document.body, controles);
     });
+
+    boutonHall.addEventListener('click', () => allerA(-1));
 
     // Un lien partagé (#salle=...) ouvre directement la bonne salle ; sinon on arrive dans le hall.
     entrer(salleDepuisAdresse(window.location.hash, salles), { adresse: false });

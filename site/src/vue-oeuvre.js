@@ -2,6 +2,11 @@
 // précédente / suivante. Fermer ramène exactement au même endroit (la caméra n'a pas bougé).
 import { dateLisible, estNouvelle } from './catalogue.js';
 
+const icone = (trace) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${trace}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CROIX = icone('M6 6l12 12M18 6L6 18');
+const FLECHE_GAUCHE = icone('M15 5l-7 7 7 7');
+const FLECHE_DROITE = icone('M9 5l7 7-7 7');
+
 /** Index voisin, en boucle : après la dernière oeuvre, on revient à la première. */
 export function indexVoisin(index, total, sens) {
   if (total <= 0) return 0;
@@ -40,18 +45,18 @@ export class VueOeuvre {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'vue-oeuvre-titre');
     el.innerHTML = `
-      <button type="button" class="vo-fermer" aria-label="Fermer et revenir à la galerie">×</button>
+      <button type="button" class="vo-fermer" aria-label="Fermer et revenir à la galerie">${CROIX}</button>
       <figure class="vo-figure">
         <div class="vo-cadre"><img class="vo-image" alt="" decoding="async"></div>
         <figcaption class="vo-legende">
-          <span class="vo-nouveau" hidden>Nouveau</span>
+          <p class="vo-compteur" aria-live="polite"></p>
           <h2 id="vue-oeuvre-titre" class="vo-titre"></h2>
+          <span class="vo-nouveau" hidden>Nouveau</span>
           <p class="vo-date"></p>
         </figcaption>
       </figure>
-      <button type="button" class="vo-nav vo-precedent" aria-label="Oeuvre précédente">‹</button>
-      <button type="button" class="vo-nav vo-suivant" aria-label="Oeuvre suivante">›</button>
-      <p class="vo-compteur" aria-live="polite"></p>`;
+      <button type="button" class="vo-nav vo-precedent" aria-label="Oeuvre précédente">${FLECHE_GAUCHE}</button>
+      <button type="button" class="vo-nav vo-suivant" aria-label="Oeuvre suivante">${FLECHE_DROITE}</button>`;
     document.body.append(el);
     this.el = el;
     this.image = el.querySelector('.vo-image');
@@ -101,7 +106,9 @@ export class VueOeuvre {
     else if (!e.shiftKey && document.activeElement === dernier) { e.preventDefault(); premier.focus(); }
   }
 
-  ouvrir(oeuvres, oeuvre) {
+  /** @param {{salle?:string}} [contexte] nom de la salle, affiché au-dessus du titre */
+  ouvrir(oeuvres, oeuvre, { salle = '' } = {}) {
+    this.salle = salle;
     this.oeuvres = oeuvres;
     this.index = Math.max(0, oeuvres.findIndex((o) => o.id === oeuvre.id));
     this.dernierFocus = document.activeElement;
@@ -137,7 +144,8 @@ export class VueOeuvre {
     this.titre.textContent = o.titre;
     this.date.textContent = o.ajoutee_le ? `Ajoutée le ${dateLisible(o.ajoutee_le)}` : '';
     this.nouveau.hidden = !estNouvelle(o.ajoutee_le);
-    this.compteur.textContent = multiple ? `${this.index + 1} / ${this.oeuvres.length}` : '';
+    const position = multiple ? `${this.index + 1} sur ${this.oeuvres.length}` : '';
+    this.compteur.textContent = [this.salle && `Salle ${this.salle}`, position].filter(Boolean).join(' · ');
     // Miniature tout de suite (déjà en cache), puis la bonne taille dès qu'elle est prête.
     this.image.alt = o.titre;
     this.image.width = o.largeur;
