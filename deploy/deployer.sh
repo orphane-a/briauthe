@@ -20,6 +20,9 @@ npm ci
 npm run build
 # Version publiée, lue par le kanban Spec to prod pour vérifier la mise en ligne (servie sous /version.txt).
 git rev-parse HEAD > dist/version.txt 2>/dev/null || echo "local" > dist/version.txt
+# Même dist/ pour la préprod et la prod. La page d'attente (site/public/attente) doit y être :
+# en prod, le verrou d'ouverture de nginx la sert à la place de tout le site jusqu'au 25 décembre.
+[ -f dist/attente/index.html ] && [ -f dist/attente/fond-galerie.webp ] || { echo "Page d'attente absente de dist/attente, rien n'a été publié."; exit 1; }
 
 if [ "$ENV" = "prod" ] && [ "$2" != "--oui" ]; then
   printf "Publier sur le site PUBLIC %s ? Tape OUI pour confirmer : " "$URL"
