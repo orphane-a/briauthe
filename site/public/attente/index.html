@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Briauthé · La galerie ouvre le 25 décembre</title>
+<meta name="description" content="La galerie immersive de Briauthé ouvre ses portes le 25 décembre 2026, dès minuit.">
+<meta property="og:title" content="Briauthé · La galerie ouvre le 25 décembre">
+<meta property="og:description" content="Une galerie à parcourir comme une vraie. Ouverture le 25 décembre 2026, dès minuit.">
+<meta property="og:image" content="https://xn--briauth-hya.fr/attente/fond-galerie.webp">
+<meta name="robots" content="noindex">
+<link rel="preload" as="image" href="/attente/fond-galerie.webp">
+<style>
+  :root{
+    --bordeaux:#4A1020; --bordeaux2:#6D1A2B; --anthracite:#2B2D31;
+    --gris:#6B6F76; --gris-clair:#D9DBDE; --blanc:#F4F1EC;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{
+    min-height:100vh;min-height:100dvh;background:#141416;color:var(--blanc);
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:2vh 3vw;gap:1.1rem;
+  }
+  header{text-align:center}
+  h1{
+    font-family:"Cormorant Garamond",Garamond,Georgia,serif;
+    font-weight:500;font-size:clamp(2.2rem,6vw,3.8rem);letter-spacing:.12em;
+  }
+  header p{color:var(--gris-clair);letter-spacing:.22em;text-transform:uppercase;font-size:clamp(.65rem,1.4vw,.8rem);margin-top:.2rem}
+  .scene{
+    position:relative;width:min(100%,1180px);overflow:hidden;border-radius:6px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);background:#2b1014;
+  }
+  .toile{position:relative;width:100%;container-type:inline-size}
+  .toile img{display:block;width:100%;height:auto}
+
+  /* Panneau : posé exactement sur la plaque vierge de l'image */
+  .panneau{
+    position:absolute;left:33.3%;top:54.4%;width:33.4%;height:21.9%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;color:var(--bordeaux);
+  }
+  .titre{font-size:.95cqw;letter-spacing:.26em;text-transform:uppercase;color:var(--gris)}
+  .titre b{
+    display:block;margin-top:.25cqw;color:var(--bordeaux);
+    font-family:"Cormorant Garamond",Garamond,Georgia,serif;font-weight:600;
+    font-size:2cqw;letter-spacing:.05em;text-transform:none;
+  }
+  .compte{display:flex;justify-content:center;gap:.9cqw;margin:.9cqw 0 .8cqw}
+  .bloc{
+    min-width:6.4cqw;padding:.55cqw .4cqw .45cqw;border-radius:.45cqw;
+    background:linear-gradient(180deg,var(--bordeaux2),var(--bordeaux));color:var(--blanc);
+    box-shadow:inset 0 .1cqw 0 rgba(255,255,255,.18),0 .3cqw .6cqw rgba(0,0,0,.18);
+  }
+  .bloc .n{
+    display:block;font-family:"Cormorant Garamond",Garamond,Georgia,serif;font-weight:600;
+    font-size:3.1cqw;line-height:1;font-variant-numeric:tabular-nums;
+  }
+  .bloc .l{display:block;margin-top:.3cqw;font-size:.72cqw;letter-spacing:.2em;text-transform:uppercase;color:var(--gris-clair)}
+  .date{
+    font-family:"Cormorant Garamond",Garamond,Georgia,serif;font-style:italic;
+    font-size:1.35cqw;color:var(--anthracite);
+  }
+  .ouverte .compte{display:none}
+  .ouverte .titre b{font-size:3.2cqw;margin-top:.6cqw}
+
+  footer{color:var(--gris);font-size:.75rem;letter-spacing:.1em}
+
+  /* Téléphone : on zoome sur le panneau pour qu'il reste lisible */
+  @media (max-width:640px){
+    body{padding:2vh 0}
+    .scene{width:100%;border-radius:0}
+    .toile{width:185%;margin-left:-42.5%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Briauthé</h1>
+  <p>Galerie immersive</p>
+</header>
+
+<div class="scene">
+  <div class="toile">
+    <img src="/attente/fond-galerie.webp" width="1586" height="992" alt="Une galerie d'art bordeaux et gris dont l'entrée est fermée par un cordon rouge et un panneau d'ouverture.">
+    <div class="panneau" id="panneau">
+      <div class="titre">La galerie ouvre ses portes<b id="phrase">Ouverture de la galerie</b></div>
+      <div class="compte" role="timer" aria-label="Compte à rebours avant l'ouverture de la galerie">
+        <div class="bloc"><span class="n" id="j">00</span><span class="l">jours</span></div>
+        <div class="bloc"><span class="n" id="h">00</span><span class="l">heures</span></div>
+        <div class="bloc"><span class="n" id="m">00</span><span class="l">minutes</span></div>
+        <div class="bloc"><span class="n" id="s">00</span><span class="l">secondes</span></div>
+      </div>
+      <div class="date" id="date">Le 25 décembre 2026, dès minuit</div>
+    </div>
+  </div>
+</div>
+
+<footer>Une surprise à découvrir ✨</footer>
+<noscript><p style="color:#D9DBDE">La galerie ouvre le 25 décembre 2026, dès minuit.</p></noscript>
+
+<script>
+(function(){
+  // Minuit, heure de Paris, le 25 décembre 2026 (UTC+1 en hiver).
+  var cible = new Date("2026-12-25T00:00:00+01:00").getTime();
+  var el = function(id){ return document.getElementById(id); };
+  var deux = function(n){ return (n < 10 ? "0" : "") + n; };
+
+  // À l'ouverture, on recharge vers / pour entrer dans la galerie.
+  // Si l'horloge du visiteur avance sur celle du serveur, le serveur renvoie encore
+  // cette page : on retente alors au plus une fois toutes les 30 secondes.
+  var CLE = "briauthe-ouverture-essai", PAUSE = 30000;
+  function lireEssai(){ try { return Number(sessionStorage.getItem(CLE)) || 0; } catch (e) { return 0; } }
+  function noterEssai(){ try { sessionStorage.setItem(CLE, String(Date.now())); } catch (e) {} }
+  function entrer(){
+    var attente = lireEssai() + PAUSE - Date.now();
+    if (attente > 0){ setTimeout(entrer, attente); return; }
+    noterEssai();
+    window.location.replace("/");
+  }
+
+  function maj(){
+    var reste = cible - Date.now();
+    if (reste <= 0){
+      el("panneau").classList.add("ouverte");
+      el("phrase").textContent = "La galerie est ouverte";
+      el("date").textContent = "Joyeux Noël, bonne visite";
+      setTimeout(entrer, 2500);
+      return false;
+    }
+    var s = Math.floor(reste / 1000);
+    el("j").textContent = deux(Math.floor(s / 86400));
+    el("h").textContent = deux(Math.floor(s % 86400 / 3600));
+    el("m").textContent = deux(Math.floor(s % 3600 / 60));
+    el("s").textContent = deux(s % 60);
+    return true;
+  }
+  if (maj()){
+    var t = setInterval(function(){ if (!maj()) clearInterval(t); }, 1000);
+  }
+})();
+</script>
+</body>
+</html>
