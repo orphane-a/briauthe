@@ -49,7 +49,9 @@ export class Plan {
 
   /** Dessine le hall et ses salles. */
   afficher(hall, salles, salleMiseEnAvant = -1) {
+    clearTimeout(this.minuterie);
     this.el.querySelector('svg')?.remove();
+    this.el.querySelector('.plan-ici')?.remove();
     const L = hall.largeur / 2;
     const P = hall.profondeur / 2;
     const dessin = svg('svg', {
@@ -87,7 +89,29 @@ export class Plan {
   }
 
   masquer() {
+    clearTimeout(this.minuterie);
     this.el.hidden = true;
+    this.el.querySelector('.plan-ici')?.remove();
+  }
+
+  /**
+   * En entrant dans une salle (ordinateur) : le plan reste quelques secondes, le visiteur placé dans la bonne salle,
+   * puis il se masque.
+   */
+  montrerSalle(hall, salles, index, salleMiseEnAvant = -1, duree = 4000) {
+    this.afficher(hall, salles, salleMiseEnAvant);
+    const porte = hall.portes.find((p) => p.index === index);
+    if (porte) {
+      const r = rectangleSalle(porte, hall.largeur, hall.profondeur);
+      this.suivre(r.x + r.largeur / 2, r.y + r.hauteur / 2, 0);
+      this.visiteur.querySelector('path')?.remove(); // dans la salle, on ne montre que le point
+    }
+    const ligne = document.createElement('p');
+    ligne.className = 'plan-ici';
+    ligne.textContent = `Tu es dans la salle ${salles[index]?.nom ?? ''}`;
+    this.el.append(ligne);
+    clearTimeout(this.minuterie);
+    this.minuterie = setTimeout(() => this.masquer(), duree);
   }
 
   /** Place le visiteur sur le plan (appelé à chaque image ; ne touche au DOM que s'il a bougé). */

@@ -93,6 +93,7 @@ body {
 }
 
 .bouton-hall:hover { background: var(--bordeaux); }
+.bouton-hall:disabled { opacity: 0.6; cursor: default; pointer-events: none; }
 
 .titre-salle {
   position: absolute;
@@ -1060,6 +1061,7 @@ body:not([data-mode="3d"]) .plan { display: none; }
 }
 .plan a:hover .plan-numero, .plan a:focus-visible .plan-numero { fill: var(--anthracite); }
 .plan-visiteur circle { fill: var(--creme); }
+.plan-ici { margin: 10px 0 0; font-size: 13px; line-height: 1.35; color: var(--creme); }
 .plan-visiteur path { stroke: var(--creme); stroke-width: 0.3; stroke-linecap: round; }
 
 @media (max-width: 700px), (pointer: coarse), (max-height: 560px) {
