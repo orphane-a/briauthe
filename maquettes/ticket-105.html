@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket 105 : porte d'entrée du hall</title>
+<style>
+  :root {
+    --anthracite: #2B2D31;
+    --creme: #F4F1EC;
+    --gris-clair: #D9DBDE;
+    --bordeaux: #6D1A2B;
+    --bordeaux-fonce: #4A1020;
+    --nuit: #20080F;
+    --voile-bordeaux: rgba(74, 16, 32, 0.82);
+    --voile-anthracite: rgba(43, 45, 49, 0.84);
+    --filet: rgba(244, 241, 236, 0.33);
+    --mur: #ECE6DD;
+    --corniche: #F6F2EB;
+    --plinthe: #E2DBD0;
+    --bois: #C9A878;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #17181B; color: var(--creme); font-family: var(--sans); line-height: 1.5; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: 40px; margin: 0 0 8px; }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: 28px; margin: 72px 0 6px; }
+  h3 { font-size: 16px; margin: 0 0 8px; color: var(--gris-clair); font-weight: 600; }
+  p.chapo { color: var(--gris-clair); max-width: 760px; margin: 0; }
+  .note { color: var(--gris-clair); font-size: 14px; max-width: 760px; margin: 0 0 20px; }
+  .rangee { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .legende { font-size: 13px; color: var(--gris-clair); margin-top: 10px; max-width: 560px; }
+  .pastille { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-right: 6px; }
+  .p-ok { background: #2E5B3F; color: #E6F2EA; }
+  .p-attente { background: #5A4A22; color: #F6EED8; }
+  .p-ko { background: var(--bordeaux); color: var(--creme); }
+
+  /* ---------- Écran de visite (ordinateur) ---------- */
+  .ecran { position: relative; width: 1200px; max-width: 100%; aspect-ratio: 1200 / 700; overflow: hidden; border-radius: 14px; background: var(--anthracite); box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+  .scene { position: absolute; inset: 0; }
+  .scene svg.decor { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .bandeau { position: absolute; left: 0; right: 0; top: 0; height: 130px; padding: 24px 28px 0; background: linear-gradient(180deg, rgba(32,8,15,0.7), rgba(32,8,15,0)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  .bandeau-hall { display: flex; align-items: baseline; gap: 14px; }
+  .marque { font-family: var(--serif); font-weight: 600; font-size: 30px; line-height: 1; }
+  .etiquette { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--gris-clair); }
+  .boutons { display: flex; gap: 10px; }
+  .rond { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--filet); background: var(--voile-bordeaux); display: flex; align-items: center; justify-content: center; }
+  .plan-mini { position: absolute; left: 24px; bottom: 24px; width: 180px; padding: 14px; border-radius: 18px; background: var(--voile-anthracite); border: 1px solid rgba(244,241,236,0.13); }
+  .plan-mini .etiquette { display: block; margin-bottom: 8px; }
+  .curseur { position: absolute; width: 22px; height: 22px; }
+  .bulle { position: absolute; padding: 10px 14px; border-radius: 12px; background: var(--creme); color: var(--anthracite); font-size: 13px; line-height: 1.35; max-width: 250px; box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+  .bulle b { color: var(--bordeaux); }
+
+  /* ---------- Téléphone ---------- */
+  .telephone { width: 375px; height: 720px; border-radius: 36px; padding: 10px; background: #0E0F11; box-shadow: 0 20px 50px rgba(0,0,0,0.5); flex: none; }
+  .telephone .ecran-tel { position: relative; width: 355px; height: 700px; border-radius: 28px; overflow: hidden; background: var(--anthracite); }
+  .telephone .bandeau { height: 110px; padding: 18px 16px 0; }
+  .telephone .marque { font-size: 24px; }
+  .joystick { position: absolute; left: 22px; bottom: 26px; width: 120px; height: 120px; border-radius: 60px; background: rgba(244,241,236,0.14); border: 1px solid var(--filet); }
+  .joystick span { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 24px; background: rgba(244,241,236,0.6); }
+  .bouton-salles { position: absolute; right: 18px; bottom: 44px; height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--filet); background: var(--voile-bordeaux); color: var(--creme); font: 600 15px var(--sans); display: flex; align-items: center; }
+  .doigt { position: absolute; width: 46px; height: 46px; border-radius: 23px; border: 2px solid var(--creme); background: rgba(244,241,236,0.25); }
+
+  /* ---------- Fiches et schémas ---------- */
+  .carte { background: #222428; border: 1px solid rgba(244,241,236,0.12); border-radius: 14px; padding: 20px; }
+  .vignette { width: 380px; max-width: 100%; }
+  .vignette .ecran { width: 100%; aspect-ratio: 1200 / 700; border-radius: 10px; }
+  table { border-collapse: collapse; font-size: 14px; width: 100%; }
+  td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(244,241,236,0.12); vertical-align: top; }
+  th { color: var(--gris-clair); font-weight: 600; }
+  code { font-size: 13px; background: rgba(244,241,236,0.08); padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 700px) {
+    .page { padding: 32px 16px 64px; }
+    h1 { font-size: 30px; }
+    .telephone { transform-origin: top left; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Porte d'entrée du hall</h1>
+  <p class="chapo">Ticket 105. Une porte décorative au centre du mur sud du hall, d'après l'image fournie par Anne. Le visiteur la voit en se retournant, mais il ne peut ni la franchir ni cliquer dessus. Aucun texte nouveau n'apparaît à l'écran : le décor parle seul.</p>
+
+  <!-- Symbole réutilisé : la porte (image d'exemple tant que le fichier d'Anne n'est pas déposé) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="bois-porte" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5B3A22"/><stop offset="0.5" stop-color="#6E4A2D"/><stop offset="1" stop-color="#583720"/>
+      </linearGradient>
+      <linearGradient id="vitre" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3C4148"/><stop offset="1" stop-color="#23262B"/>
+      </linearGradient>
+      <linearGradient id="sol" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9A948C"/><stop offset="1" stop-color="#6E6963"/>
+      </linearGradient>
+      <linearGradient id="mur" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#F1ECE4"/><stop offset="1" stop-color="#E3DCD1"/>
+      </linearGradient>
+      <linearGradient id="pan" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#DCD4C8"/><stop offset="1" stop-color="#CCC3B6"/>
+      </linearGradient>
+      <!-- Porte : 1,5 m × 2,6 m (proportions d'exemple), dessinée dans un repère de 150 × 260 -->
+      <symbol id="porte" viewBox="-12 -10 174 272">
+        <!-- encadrement en relief (chambranle couleur bois) -->
+        <rect x="-10" y="-8" width="170" height="268" rx="2" fill="#B8956A"/>
+        <rect x="-4" y="-3" width="158" height="263" fill="#9C7A52"/>
+        <!-- imposte en arc -->
+        <path d="M0 70 V40 A75 40 0 0 1 150 40 V70 Z" fill="url(#bois-porte)"/>
+        <path d="M10 66 V44 A65 32 0 0 1 140 44 V66 Z" fill="url(#vitre)"/>
+        <path d="M75 12 V66 M40 22 L60 66 M110 22 L90 66" stroke="#5B3A22" stroke-width="3"/>
+        <!-- deux battants -->
+        <rect x="0" y="70" width="74" height="190" fill="url(#bois-porte)"/>
+        <rect x="76" y="70" width="74" height="190" fill="url(#bois-porte)"/>
+        <rect x="10" y="82" width="54" height="70" rx="2" fill="url(#vitre)" stroke="#4A2E1A" stroke-width="2"/>
+        <rect x="86" y="82" width="54" height="70" rx="2" fill="url(#vitre)" stroke="#4A2E1A" stroke-width="2"/>
+        <rect x="10" y="164" width="54" height="84" rx="2" fill="none" stroke="#4A2E1A" stroke-width="2"/>
+        <rect x="86" y="164" width="54" height="84" rx="2" fill="none" stroke="#4A2E1A" stroke-width="2"/>
+        <rect x="64" y="150" width="5" height="22" rx="2" fill="#C9A44E"/>
+        <rect x="81" y="150" width="5" height="22" rx="2" fill="#C9A44E"/>
+        <!-- seuil anthracite -->
+        <rect x="-12" y="256" width="174" height="6" fill="#3A3C41"/>
+      </symbol>
+      <!-- Plaque peinte « Galerie Briauthé » : 3,4 m × 1,07 m, repère 340 × 107 -->
+      <symbol id="plaque" viewBox="0 0 340 107">
+        <text x="170" y="34" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="5" fill="#6B3A45">Galerie</text>
+        <text x="170" y="82" text-anchor="middle" font-family="Georgia, serif" font-size="50" font-weight="600" fill="#4A1020">Briauthé</text>
+        <path d="M120 96 H220" stroke="#4A1020" stroke-width="1.2"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ============ Écran 1 ============ -->
+  <h2>1. Hall, regard vers le mur sud, une arche au nord</h2>
+  <p class="note">Cas d'une salle, ou de trois salles et plus : la plaque « Galerie Briauthé » est sur le mur sud. Elle remonte au dessus de la porte, centrée, sous la corniche. La porte est posée au sol, au centre (x = 0), à 2,6 m de haut. État final, image chargée.</p>
+  <div class="ecran" role="img" aria-label="Vue du hall vers le mur sud : la porte d'entrée en bois au centre, la plaque Galerie Briauthé au dessus.">
+    <div class="scene">
+      <!-- Repère : 100 px par mètre. Mur sud de 7 m (entre les pans coupés), sol à y = 560 -->
+      <svg class="decor" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="1200" height="700" fill="#E6DFD4"/>
+        <!-- plafond -->
+        <rect x="0" y="0" width="1200" height="110" fill="#E6DFD4"/>
+        <!-- pans coupés à gauche et à droite -->
+        <polygon points="0,90 250,118 250,560 0,640" fill="url(#pan)"/>
+        <polygon points="1200,90 950,118 950,560 1200,640" fill="url(#pan)"/>
+        <!-- mur sud -->
+        <rect x="250" y="118" width="700" height="442" fill="url(#mur)"/>
+        <!-- corniche -->
+        <rect x="250" y="118" width="700" height="12" fill="#F6F2EB"/>
+        <rect x="250" y="130" width="700" height="4" fill="#E9E2D7"/>
+        <!-- plinthe -->
+        <rect x="250" y="552" width="700" height="8" fill="#E2DBD0"/>
+        <!-- sol -->
+        <polygon points="0,640 250,560 950,560 1200,640 1200,700 0,700" fill="url(#sol)"/>
+        <!-- plaque au dessus de la porte : centre à 3,29 m du sol -->
+        <use href="#plaque" x="430" y="178" width="340" height="107"/>
+        <!-- porte : 1,5 m × 2,6 m, bas à y = 560 -->
+        <use href="#porte" x="525" y="300" width="150" height="260"/>
+        <!-- ombre douce au pied -->
+        <ellipse cx="600" cy="563" rx="96" ry="5" fill="rgba(0,0,0,0.18)"/>
+      </svg>
+    </div>
+    <div class="bandeau">
+      <div class="bandeau-hall"><span class="marque">Briauthé</span><span class="etiquette">Hall</span></div>
+      <div class="boutons">
+        <span class="rond" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4F1EC" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></span>
+        <span class="rond" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4F1EC" stroke-width="2" stroke-linecap="round"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span>
+      </div>
+    </div>
+    <div class="plan-mini">
+      <span class="etiquette">Plan</span>
+      <svg width="152" height="140" viewBox="0 0 164 150" aria-label="Plan du hall avec la porte d'entrée au sud">
+        <polygon points="56,38 108,38 126,56 126,104 108,122 56,122 38,104 38,56" fill="#4A1020" stroke="#F4F1EC" stroke-width="1.5"/>
+        <rect x="68" y="4" width="28" height="30" rx="3" fill="#6B6F76"/>
+        <text x="82" y="24" text-anchor="middle" font-size="12" font-weight="600" fill="#F4F1EC">1</text>
+        <line x1="74" y1="122" x2="90" y2="122" stroke="#C9A878" stroke-width="4" stroke-linecap="butt"/>
+        <circle cx="82" cy="106" r="5.5" fill="#F4F1EC"/>
+        <path d="M82 106 V120" stroke="#F4F1EC" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+  <p class="legende">Le trait couleur bois sur le plan marque la porte d'entrée. Il n'est pas un lien : seules les salles grises sont cliquables. La pastille du visiteur montre qu'il regarde vers le sud.</p>
+
+  <!-- ============ Écran 2 ============ -->
+  <h2>2. Hall à deux salles : la porte seule</h2>
+  <p class="note">Les deux arches se font face à l'ouest et à l'est, la plaque reste sur le mur bordeaux du nord. Sur le mur sud, la porte est seule et bien centrée.</p>
+  <div class="ecran" role="img" aria-label="Vue du mur sud dans un hall à deux salles : la porte seule au centre du mur crème.">
+    <div class="scene">
+      <svg class="decor" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="1200" height="700" fill="#E6DFD4"/>
+        <polygon points="0,90 250,118 250,560 0,640" fill="url(#pan)"/>
+        <polygon points="1200,90 950,118 950,560 1200,640" fill="url(#pan)"/>
+        <rect x="250" y="118" width="700" height="442" fill="url(#mur)"/>
+        <rect x="250" y="118" width="700" height="12" fill="#F6F2EB"/>
+        <rect x="250" y="130" width="700" height="4" fill="#E9E2D7"/>
+        <rect x="250" y="552" width="700" height="8" fill="#E2DBD0"/>
+        <polygon points="0,640 250,560 950,560 1200,640 1200,700 0,700" fill="url(#sol)"/>
+        <use href="#porte" x="525" y="300" width="150" height="260"/>
+        <ellipse cx="600" cy="563" rx="96" ry="5" fill="rgba(0,0,0,0.18)"/>
+        <!-- repère de centrage, pour la maquette seulement -->
+        <path d="M600 140 V290" stroke="#6D1A2B" stroke-width="1" stroke-dasharray="4 4"/>
+        <text x="610" y="214" font-family="system-ui" font-size="13" fill="#6D1A2B">x = 0</text>
+      </svg>
+    </div>
+    <div class="bandeau">
+      <div class="bandeau-hall"><span class="marque">Briauthé</span><span class="etiquette">Hall</span></div>
+    </div>
+    <div class="plan-mini">
+      <span class="etiquette">Plan</span>
+      <svg width="152" height="140" viewBox="0 0 164 150" aria-label="Plan d'un hall à deux salles avec la porte d'entrée au sud">
+        <polygon points="56,38 108,38 126,56 126,104 108,122 56,122 38,104 38,56" fill="#4A1020" stroke="#F4F1EC" stroke-width="1.5"/>
+        <rect x="6" y="66" width="28" height="28" rx="3" fill="#6B6F76"/>
+        <text x="20" y="85" text-anchor="middle" font-size="12" font-weight="600" fill="#F4F1EC">1</text>
+        <rect x="130" y="66" width="28" height="28" rx="3" fill="#6B6F76"/>
+        <text x="144" y="85" text-anchor="middle" font-size="12" font-weight="600" fill="#F4F1EC">2</text>
+        <line x1="74" y1="122" x2="90" y2="122" stroke="#C9A878" stroke-width="4"/>
+        <circle cx="82" cy="106" r="5.5" fill="#F4F1EC"/>
+        <path d="M82 106 V120" stroke="#F4F1EC" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ============ Écran 3 : états ============ -->
+  <h2>3. États du chargement de la porte</h2>
+  <p class="note">L'image de la porte arrive après l'affichage du hall, sans le bloquer. Tant qu'elle n'est pas là, le mur sud est simplement nu : ni carré noir, ni cadre vide, ni message. Le chambranle et le seuil n'apparaissent qu'avec l'image.</p>
+  <div class="rangee">
+    <div class="vignette">
+      <h3><span class="pastille p-attente">Chargement</span>image en route</h3>
+      <div class="ecran" role="img" aria-label="Mur sud nu pendant le chargement, plaque déjà à sa place au dessus de l'emplacement de la porte.">
+        <svg class="decor" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%">
+          <rect width="1200" height="700" fill="#E6DFD4"/>
+          <polygon points="0,90 250,118 250,560 0,640" fill="url(#pan)"/>
+          <polygon points="1200,90 950,118 950,560 1200,640" fill="url(#pan)"/>
+          <rect x="250" y="118" width="700" height="442" fill="url(#mur)"/>
+          <rect x="250" y="118" width="700" height="12" fill="#F6F2EB"/>
+          <rect x="250" y="552" width="700" height="8" fill="#E2DBD0"/>
+          <polygon points="0,640 250,560 950,560 1200,640 1200,700 0,700" fill="url(#sol)"/>
+          <use href="#plaque" x="430" y="178" width="340" height="107"/>
+        </svg>
+      </div>
+      <p class="legende">Le hall est utilisable tout de suite. La plaque est déjà remontée à sa place finale, pour qu'elle ne saute pas quand la porte arrive.</p>
+    </div>
+    <div class="vignette">
+      <h3><span class="pastille p-ko">Échec</span>image introuvable ou réseau coupé</h3>
+      <div class="ecran" role="img" aria-label="Mur sud nu après un échec de chargement : identique à l'état de chargement.">
+        <svg class="decor" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%">
+          <rect width="1200" height="700" fill="#E6DFD4"/>
+          <polygon points="0,90 250,118 250,560 0,640" fill="url(#pan)"/>
+          <polygon points="1200,90 950,118 950,560 1200,640" fill="url(#pan)"/>
+          <rect x="250" y="118" width="700" height="442" fill="url(#mur)"/>
+          <rect x="250" y="118" width="700" height="12" fill="#F6F2EB"/>
+          <rect x="250" y="552" width="700" height="8" fill="#E2DBD0"/>
+          <polygon points="0,640 250,560 950,560 1200,640 1200,700 0,700" fill="url(#sol)"/>
+          <use href="#plaque" x="430" y="178" width="340" height="107"/>
+        </svg>
+      </div>
+      <p class="legende">Rien ne change pour le visiteur : pas de message d'erreur, la porte reste absente. Une simple ligne d'avertissement en console, pas d'erreur bloquante.</p>
+    </div>
+    <div class="vignette">
+      <h3><span class="pastille p-ok">Succès</span>image affichée</h3>
+      <div class="ecran" role="img" aria-label="Mur sud avec la porte affichée sous la plaque.">
+        <svg class="decor" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%">
+          <rect width="1200" height="700" fill="#E6DFD4"/>
+          <polygon points="0,90 250,118 250,560 0,640" fill="url(#pan)"/>
+          <polygon points="1200,90 950,118 950,560 1200,640" fill="url(#pan)"/>
+          <rect x="250" y="118" width="700" height="442" fill="url(#mur)"/>
+          <rect x="250" y="118" width="700" height="12" fill="#F6F2EB"/>
+          <rect x="250" y="552" width="700" height="8" fill="#E2DBD0"/>
+          <polygon points="0,640 250,560 950,560 1200,640 1200,700 0,700" fill="url(#sol)"/>
+          <use href="#plaque" x="430" y="178" width="340" height="107"/>
+          <use href="#porte" x="525" y="300" width="150" height="260"/>
+        </svg>
+      </div>
+      <p class="legende">La porte apparaît d'un coup dès que l'image arrive, avec la même lumière que les murs voisins.</p>
+    </div>
+  </div>
+  <p class="note" style="margin-top:20px">État vide : tant qu'Anne n'a pas déposé le fichier d'origine dans <code>site/public/decor/</code>, le développement ne démarre pas (question ouverte 1). Si le fichier manque malgré tout à la mise en ligne, le hall s'affiche comme dans l'état « Échec ».</p>
+
+  <!-- ============ Écran 4 : interactions ============ -->
+  <h2>4. La porte ne réagit pas</h2>
+  <p class="note">La porte n'est ni un passage ni une cible. Au survol, le curseur reste une flèche ; un clic ou un double clic ne fait rien. En marchant vers elle, le visiteur s'arrête contre le mur, comme partout ailleurs dans le hall.</p>
+  <div class="rangee">
+    <div class="vignette" style="width:560px">
+      <h3>Survol à la souris</h3>
+      <div class="ecran" role="img" aria-label="Le curseur flèche posé sur la porte, sans effet de survol.">
+        <svg class="decor" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%">
+          <rect width="1200" height="700" fill="#E6DFD4"/>
+          <rect x="120" y="60" width="960" height="560" fill="url(#mur)"/>
+          <rect x="120" y="600" width="960" height="10" fill="#E2DBD0"/>
+          <polygon points="0,700 0,640 120,610 1080,610 1200,640 1200,700" fill="url(#sol)"/>
+          <use href="#porte" x="430" y="90" width="340" height="520"/>
+          <!-- curseur flèche standard -->
+          <path d="M640 330 L640 372 L651 361 L659 380 L666 377 L658 358 L673 358 Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <div class="bulle" style="right:24px;top:24px">Curseur : <b>flèche</b>, jamais la main. Aucun halo, aucune infobulle.</div>
+      </div>
+    </div>
+    <div class="carte" style="flex:1;min-width:300px">
+      <h3>Vue de dessus : on s'arrête contre le mur</h3>
+      <svg viewBox="0 0 320 300" width="100%" style="max-width:420px" role="img" aria-label="Plan de dessus du hall : le visiteur avance vers la porte au sud et s'arrête à la limite de déplacement, avant le mur.">
+        <polygon points="80,30 240,30 290,80 290,220 240,270 80,270 30,220 30,80" fill="#2E3035" stroke="#D9DBDE" stroke-width="2"/>
+        <rect x="140" y="12" width="40" height="18" fill="#6B6F76"/>
+        <text x="160" y="25" text-anchor="middle" font-size="11" fill="#F4F1EC">arche</text>
+        <circle cx="160" cy="130" r="18" fill="#6D1A2B"/>
+        <text x="160" y="134" text-anchor="middle" font-size="9" fill="#F4F1EC">sculpture</text>
+        <!-- porte au sud -->
+        <line x1="138" y1="270" x2="182" y2="270" stroke="#C9A878" stroke-width="6"/>
+        <text x="160" y="292" text-anchor="middle" font-size="12" fill="#C9A878">porte (décor)</text>
+        <!-- limite de déplacement -->
+        <line x1="85" y1="256" x2="235" y2="256" stroke="#D9DBDE" stroke-width="1" stroke-dasharray="4 4"/>
+        <text x="236" y="252" font-size="10" fill="#D9DBDE" text-anchor="end">limite de marche</text>
+        <!-- visiteur et trajet -->
+        <path d="M160 190 V250" stroke="#F4F1EC" stroke-width="2" stroke-dasharray="3 4"/>
+        <path d="M154 244 L160 254 L166 244" fill="none" stroke="#F4F1EC" stroke-width="2"/>
+        <circle cx="160" cy="184" r="7" fill="#F4F1EC"/>
+      </svg>
+      <table style="margin-top:12px">
+        <tr><th>Geste</th><th>Effet</th></tr>
+        <tr><td>Flèches, ZQSD, joystick vers la porte</td><td>Le visiteur s'arrête contre le mur sud.</td></tr>
+        <tr><td>Clic ou double clic sur la porte</td><td>Rien.</td></tr>
+        <tr><td>Toucher le sol devant la porte</td><td>Marche jusqu'au mur, sans changer de pièce.</td></tr>
+        <tr><td>Toucher la porte elle même</td><td>Rien, comme un toucher sur un mur.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ Écran 5 : plan ============ -->
+  <h2>5. Plan du hall sur ordinateur</h2>
+  <p class="note">Un trait court couleur bois (#C9A878) sur le mur sud, au centre, de la largeur de la porte à l'échelle du plan. Les salles restent des rectangles gris numérotés et cliquables : le trait s'en distingue par sa forme, sa couleur et l'absence de lien.</p>
+  <div class="rangee">
+    <div class="carte" style="width:260px">
+      <h3>Une salle</h3>
+      <svg viewBox="0 0 164 150" width="200" role="img" aria-label="Plan à une salle au nord et la porte d'entrée au sud.">
+        <polygon points="56,38 108,38 126,56 126,104 108,122 56,122 38,104 38,56" fill="#4A1020" stroke="#F4F1EC" stroke-width="1.5"/>
+        <rect x="68" y="4" width="28" height="30" rx="3" fill="#6B6F76"/>
+        <text x="82" y="24" text-anchor="middle" font-size="12" font-weight="600" fill="#F4F1EC">1</text>
+        <line x1="74" y1="122" x2="90" y2="122" stroke="#C9A878" stroke-width="4"/>
+      </svg>
+    </div>
+    <div class="carte" style="width:260px">
+      <h3>Trois salles</h3>
+      <svg viewBox="0 0 164 150" width="200" role="img" aria-label="Plan à trois salles et la porte d'entrée au sud.">
+        <polygon points="56,38 108,38 126,56 126,104 108,122 56,122 38,104 38,56" fill="#4A1020" stroke="#F4F1EC" stroke-width="1.5"/>
+        <rect x="6" y="66" width="28" height="28" rx="3" fill="#6B6F76"/>
+        <text x="20" y="85" text-anchor="middle" font-size="12" font-weight="600" fill="#F4F1EC">1</text>
+        <rect x="68" y="4" width="28" height="30" rx="3" fill="#6B6F76"/>
+        <text x="82" y="24" text-anchor="middle" font-size="12" font-weight="600" fill="#F4F1EC">2</text>
+        <rect x="130" y="66" width="28" height="28" rx="3" fill="#6D1A2B" stroke="#F4F1EC" stroke-width="1"/>
+        <text x="144" y="85" text-anchor="middle" font-size="12" font-weight="600" fill="#F4F1EC">3</text>
+        <line x1="74" y1="122" x2="90" y2="122" stroke="#C9A878" stroke-width="4"/>
+      </svg>
+    </div>
+    <div class="carte" style="flex:1;min-width:280px">
+      <h3>Dimensions et règles de placement</h3>
+      <table>
+        <tr><th>Élément</th><th>Valeur</th></tr>
+        <tr><td>Hauteur de la porte</td><td>2,6 m, posée au sol</td></tr>
+        <tr><td>Largeur</td><td>Déduite du ratio de l'image (exemple : 1,5 m)</td></tr>
+        <tr><td>Décollement du mur</td><td>0,02 m, comme les autres panneaux</td></tr>
+        <tr><td>Chambranle</td><td>Cadre bois 0,10 m, saillie 0,04 m ; seuil anthracite</td></tr>
+        <tr><td>Plaque sur le mur sud</td><td>Bas de la plaque à 2,6 m + 0,15 m ; centre à 3,29 m ; haut à 3,82 m, sous la corniche (4,25 m)</td></tr>
+        <tr><td>Plaque sur le mur nord</td><td>Inchangée</td></tr>
+        <tr><td>Image</td><td><code>site/public/decor/porte-entree.webp</code>, 300 Ko au plus, 1600 px au plus</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ Écran 6 : téléphone ============ -->
+  <h2>6. Téléphone, 375 pixels de large</h2>
+  <p class="note">Même scène, cadrée plus serré. Le joystick et le bouton des salles ne changent pas. Pas de plan sur téléphone. Le doigt qui touche la porte ne déclenche rien.</p>
+  <div class="rangee">
+    <div>
+      <h3>Une arche au nord : plaque au dessus</h3>
+      <div class="telephone">
+        <div class="ecran-tel" role="img" aria-label="Téléphone : vue du mur sud avec la porte et la plaque au dessus, joystick en bas à gauche.">
+          <svg viewBox="0 0 355 700" width="355" height="700" aria-hidden="true" style="position:absolute;inset:0">
+            <rect width="355" height="700" fill="#E6DFD4"/>
+            <rect x="0" y="120" width="355" height="400" fill="url(#mur)"/>
+            <rect x="0" y="120" width="355" height="10" fill="#F6F2EB"/>
+            <rect x="0" y="512" width="355" height="8" fill="#E2DBD0"/>
+            <polygon points="0,520 355,520 355,700 0,700" fill="url(#sol)"/>
+            <use href="#plaque" x="52" y="182" width="251" height="79"/>
+            <use href="#porte" x="122" y="328" width="111" height="192"/>
+            <ellipse cx="177" cy="522" rx="70" ry="4" fill="rgba(0,0,0,0.18)"/>
+          </svg>
+          <div class="bandeau">
+            <div class="bandeau-hall"><span class="marque">Briauthé</span><span class="etiquette">Hall</span></div>
+          </div>
+          <div class="joystick" aria-hidden="true"><span></span></div>
+          <div class="bouton-salles">Salles</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>Toucher la porte : rien ne se passe</h3>
+      <div class="telephone">
+        <div class="ecran-tel" role="img" aria-label="Téléphone : un doigt touche la porte, aucune réaction.">
+          <svg viewBox="0 0 355 700" width="355" height="700" aria-hidden="true" style="position:absolute;inset:0">
+            <rect width="355" height="700" fill="#E6DFD4"/>
+            <rect x="0" y="80" width="355" height="480" fill="url(#mur)"/>
+            <rect x="0" y="552" width="355" height="8" fill="#E2DBD0"/>
+            <polygon points="0,560 355,560 355,700 0,700" fill="url(#sol)"/>
+            <use href="#porte" x="62" y="150" width="231" height="410"/>
+          </svg>
+          <div class="bandeau">
+            <div class="bandeau-hall"><span class="marque">Briauthé</span><span class="etiquette">Hall</span></div>
+          </div>
+          <div class="doigt" style="left:150px;top:330px" aria-hidden="true"></div>
+          <div class="bulle" style="left:16px;top:430px;max-width:220px">Pas de changement de salle, pas de vue d'oeuvre. Le visiteur est déjà contre le mur.</div>
+          <div class="joystick" aria-hidden="true"><span></span></div>
+          <div class="bouton-salles">Salles</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>Chargement sur réseau lent</h3>
+      <div class="telephone">
+        <div class="ecran-tel" role="img" aria-label="Téléphone : mur sud nu avec la plaque, la porte pas encore chargée.">
+          <svg viewBox="0 0 355 700" width="355" height="700" aria-hidden="true" style="position:absolute;inset:0">
+            <rect width="355" height="700" fill="#E6DFD4"/>
+            <rect x="0" y="120" width="355" height="400" fill="url(#mur)"/>
+            <rect x="0" y="120" width="355" height="10" fill="#F6F2EB"/>
+            <rect x="0" y="512" width="355" height="8" fill="#E2DBD0"/>
+            <polygon points="0,520 355,520 355,700 0,700" fill="url(#sol)"/>
+            <use href="#plaque" x="52" y="182" width="251" height="79"/>
+          </svg>
+          <div class="bandeau">
+            <div class="bandeau-hall"><span class="marque">Briauthé</span><span class="etiquette">Hall</span></div>
+          </div>
+          <div class="joystick" aria-hidden="true"><span></span></div>
+          <div class="bouton-salles">Salles</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Notes pour le développement</h2>
+  <div class="carte">
+    <table>
+      <tr><td>Image d'exemple</td><td>La porte dessinée ici remplace l'image fournie par Anne, illisible depuis l'environnement de travail. Seuls l'emplacement, l'échelle, l'encadrement et les états sont à suivre.</td></tr>
+      <tr><td>Calcul de placement</td><td>Une fonction pure dans <code>agencement.js</code> (par exemple <code>placerPorteEntree(hall, ratio)</code>) qui renvoie la taille de la porte et la hauteur de la plaque sur le mur sud, testée dans <code>agencement.test.js</code> pour 1, 2, 3 et 7 salles.</td></tr>
+      <tr><td>Hors des cibles</td><td>La porte n'entre ni dans <code>portes</code> transmis à <code>limiter</code>, ni dans <code>ciblesPortes</code>, ni dans <code>ciblesOeuvres</code>.</td></tr>
+      <tr><td>Lumière</td><td>Matière Lambert comme les murs, pas de matière non éclairée, pour éviter une porte trop claire.</td></tr>
+      <tr><td>Mémoire</td><td>Texture et géométrie ajoutées à <code>textures</code> et au groupe, libérées par <code>liberer()</code>.</td></tr>
+      <tr><td>Vue en liste</td><td>Inchangée ; l'image de la porte n'est chargée qu'à la construction du hall en 3D.</td></tr>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>
