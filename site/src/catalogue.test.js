@@ -87,3 +87,11 @@ describe('chargerCatalogue', () => {
     expect(chercher).toHaveBeenCalledWith('/demo/catalogue.json', expect.anything());
   });
 });
+
+describe('présentation d’une salle', () => {
+  it('garde le texte de l’artiste, vide tant qu’il n’est pas rédigé', () => {
+    const avec = normaliser({ salles: [{ id: 's', nom: 'Salle', presentation: '  Un thème.  ', oeuvres: [oeuvre('a')] }] }, '/oeuvres/');
+    expect(avec.salles[0].presentation).toBe('Un thème.');
+    expect(normaliser(brut, '/oeuvres/').salles[0].presentation).toBe('');
+  });
+});

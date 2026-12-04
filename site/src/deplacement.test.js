@@ -110,3 +110,29 @@ describe('divers', () => {
     expect(estUnToucher({ x: 0, y: 0 }, { x: 0, y: 0 }, 900)).toBe(false);
   });
 });
+
+describe('limiter : obstacles et angles coupés', () => {
+  const limites = {
+    minX: -6, maxX: 6, minZ: -6, maxZ: 6, panCoupe: 1.6, obstacles: [{ x: 0, z: 0, rayon: 1.35 }],
+  };
+
+  it('fait le tour de la sculpture sans y entrer', () => {
+    const p = limiter({ x: 0.2, z: 0.5 }, limites);
+    expect(Math.hypot(p.x, p.z)).toBeCloseTo(1.35 + RAYON, 5);
+  });
+
+  it('ressort vers le sud quand on est pile au centre', () => {
+    const p = limiter({ x: 0, z: 0 }, limites);
+    expect(p.x).toBeCloseTo(0);
+    expect(p.z).toBeGreaterThan(0);
+  });
+
+  it('reste devant le pan coupé d’un angle', () => {
+    const p = limiter({ x: 5.6, z: -5.6 }, limites);
+    expect(p.x - p.z).toBeLessThanOrEqual(6 + 6 - 1.6 - RAYON * Math.SQRT2 + 1e-9);
+  });
+
+  it('laisse passer loin des angles et des obstacles', () => {
+    expect(limiter({ x: 3, z: 3 }, limites)).toEqual({ x: 3, z: 3, porte: null });
+  });
+});

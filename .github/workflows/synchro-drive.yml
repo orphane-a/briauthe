@@ -1,0 +1,69 @@
+# Synchro hebdomadaire Google Drive -> galerie (ticket 8).
+# Chaque lundi à 6 h (heure de Paris en hiver ; 7 h en été), et à la demande avec « Run workflow ».
+# 1. récupère l'état publié en prod (images + manifeste), pour ne retélécharger que ce qui a changé ;
+# 2. lance la synchro ; 3. publie en préprod puis en prod, avec une bascule d'un coup.
+# Si une étape échoue, les suivantes ne tournent pas : rien n'est remplacé et le run est rouge.
+#
+# Réglages du dépôt (Settings, Secrets and variables, Actions) :
+#   secret   GOOGLE_COMPTE_SERVICE_JSON  clé JSON du compte de service Google (lecture seule)
+#   variable DRIVE_DOSSIER_RACINE        identifiant du dossier Drive racine
+#   secret   SSH_CLE_PRIVEE              clé privée de déploiement vers le serveur OVH
+#   secret   SSH_HOTE_CONNU              ligne known_hosts du serveur
+
+name: Synchro Drive
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synchro-drive
+  cancel-in-progress: false
+
+jobs:
+  synchro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les outils
+        run: npm ci
+
+      - name: Préparer SSH
+        env:
+          SSH_CLE_PRIVEE: ${{ secrets.SSH_CLE_PRIVEE }}
+          SSH_HOTE_CONNU: ${{ secrets.SSH_HOTE_CONNU }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_CLE_PRIVEE" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_HOTE_CONNU" > ~/.ssh/known_hosts
+
+      - name: Récupérer l'état actuel (prod)
+        run: sh deploy/oeuvres.sh recuperer prod ./oeuvres
+
+      - name: Synchroniser avec Drive
+        env:
+          GOOGLE_COMPTE_SERVICE_JSON: ${{ secrets.GOOGLE_COMPTE_SERVICE_JSON }}
+          DRIVE_DOSSIER_RACINE: ${{ vars.DRIVE_DOSSIER_RACINE }}
+        run: node outils/synchro-drive.mjs --sortie ./oeuvres
+
+      - name: Publier en préprod
+        run: sh deploy/oeuvres.sh publier preprod ./oeuvres
+
+      - name: Publier en prod
+        run: sh deploy/oeuvres.sh publier prod ./oeuvres
+
+      - name: Effacer la clé SSH
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519

@@ -12,6 +12,7 @@ export class Controles {
    * @param {object} rappels
    * @param {(oeuvre:object)=>void} [rappels.surOeuvre] clic ou toucher sur une oeuvre
    * @param {(porte:object)=>void} [rappels.surPorte] clic, toucher ou passage d'une porte
+   * @param {()=>void} [rappels.surGuide] clic ou toucher sur la guide
    * @param {()=>void} [rappels.surPremierMouvement] pour masquer l'aide
    */
   constructor(galerie, rappels = {}) {
@@ -122,6 +123,7 @@ export class Controles {
     if (!touche) return;
     if (touche.oeuvre) this.rappels.surOeuvre?.(touche.oeuvre);
     else if (touche.porte) this.rappels.surPorte?.(touche.porte);
+    else if (touche.guide) this.rappels.surGuide?.();
     // Au doigt, un toucher au sol suffit ; à la souris, il faut un double-clic.
     else if (touche.sol && e.pointerType !== 'mouse') this.allerVers(touche.point);
   }
@@ -134,7 +136,7 @@ export class Controles {
 
   survoler(e) {
     const touche = this.viser(e.clientX, e.clientY);
-    this.canvas.classList.toggle('cliquable', Boolean(touche?.oeuvre || touche?.porte));
+    this.canvas.classList.toggle('cliquable', Boolean(touche?.oeuvre || touche?.porte || touche?.guide));
   }
 
   activerAuCentre() {
@@ -142,6 +144,7 @@ export class Controles {
     const touche = this.viser(r.left + r.width / 2, r.top + r.height / 2);
     if (touche?.oeuvre) this.rappels.surOeuvre?.(touche.oeuvre);
     else if (touche?.porte) this.rappels.surPorte?.(touche.porte);
+    else if (touche?.guide) this.rappels.surGuide?.();
   }
 
   /** Ce qui se trouve sous le pointeur : oeuvre, porte ou sol (le plus proche gagne). */
@@ -151,11 +154,13 @@ export class Controles {
     const r = this.canvas.getBoundingClientRect();
     const ndc = new Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const [premier] = this.raycaster.intersectObjects([...salle.ciblesOeuvres, ...salle.ciblesPortes, salle.sol], false);
+    const cibles = [...salle.ciblesOeuvres, ...salle.ciblesPortes, ...(salle.ciblesGuide ?? []), salle.sol];
+    const [premier] = this.raycaster.intersectObjects(cibles, false);
     if (!premier) return null;
     const d = premier.object.userData;
     if (d.oeuvre && premier.distance < 12) return { oeuvre: d.oeuvre };
     if (d.porte) return { porte: d.porte };
+    if (d.guide && premier.distance < 14) return { guide: true };
     if (d.sol) return { sol: true, point: premier.point };
     return null;
   }

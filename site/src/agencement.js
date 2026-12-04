@@ -155,48 +155,72 @@ export function departDevant(porte, largeur, profondeur, distance = 1.6) {
   return { ...positions[porte.mur], regard: regardDepuisMur(porte.mur) };
 }
 
-export const REGLES_HALL = Object.freeze({ coteMin: 8, espacePortes: 1.6 });
+export const REGLES_HALL = Object.freeze({
+  largeurMin: 10, // le hall est plus vaste que les salles, un peu plus profond que large (maquette 02)
+  profondeurMin: 13,
+  hauteur: 4.4,
+  porteLargeur: 2.2, // grandes arches
+  porteHauteur: 3.2,
+  espacePortes: 1.8,
+  panCoupe: 1.6, // angles coupés : le hall est presque octogonal
+  rayonSculpture: 1.05, // sculpture un peu au-delà du centre, qu'on contourne
+  reculSculpture: 1.2,
+});
 
 /**
- * Hall d'entrée : une porte par salle, dans l'ordre du catalogue,
- * sur le mur nord (de gauche à droite), puis le mur est, puis le mur ouest.
- * On arrive près du mur sud, face au nord.
+ * Répartition des salles sur les trois murs face au visiteur : gauche (ouest), fond (nord), droite (est).
+ * Une salle seule va au fond ; deux salles se font face à gauche et à droite ; au-delà, on équilibre.
+ */
+export function repartitionHall(nombreSalles) {
+  const base = Math.floor(nombreSalles / 3);
+  const reste = nombreSalles % 3;
+  return {
+    ouest: base + (reste === 2 ? 1 : 0),
+    nord: base + (reste === 1 ? 1 : 0),
+    est: base + (reste === 2 ? 1 : 0),
+  };
+}
+
+/**
+ * Hall d'entrée : une arche par salle, dans l'ordre du catalogue et de gauche à droite pour le visiteur
+ * qui arrive : mur ouest (du plus proche au plus loin), mur nord, puis mur est (du plus loin au plus proche).
+ * On arrive près du mur sud, face au nord ; une sculpture occupe le centre.
  */
 export function agencerHall(nombreSalles) {
-  const largeurs = Array(nombreSalles).fill(REGLES.porteLargeur);
-  const segmentsHall = (largeur, profondeur) => {
-    const L = largeur / 2;
-    const P = profondeur / 2;
-    const marge = 0.6; // pas de porte collée dans un angle
-    return [
-      { mur: 'nord', debut: [-L + marge, -P], dir: [1, 0], longueur: largeur - 2 * marge, rotation: 0 },
-      { mur: 'est', debut: [L, -P + marge], dir: [0, 1], longueur: profondeur - 2 * marge - 2.5, rotation: -Math.PI / 2 },
-      { mur: 'ouest', debut: [-L, P - marge - 2.5], dir: [0, -1], longueur: profondeur - 2 * marge - 2.5, rotation: Math.PI / 2 },
-    ];
+  const R = REGLES_HALL;
+  const nb = repartitionHall(nombreSalles);
+  // Longueur de mur nécessaire pour k arches, pans coupés compris.
+  const besoin = (k) => k * R.porteLargeur + (k + 1) * R.espacePortes + 2 * R.panCoupe;
+  const largeur = Math.max(R.largeurMin, Math.ceil(besoin(nb.nord)));
+  const profondeur = Math.max(R.profondeurMin, Math.ceil(besoin(Math.max(nb.ouest, nb.est))));
+
+  // Centres des arches, groupées au milieu du mur, dans le sens de lecture du visiteur.
+  const centres = (k, sens) => {
+    const total = k * R.porteLargeur + (k - 1) * R.espacePortes;
+    return Array.from({ length: k }, (_, i) => sens * (-total / 2 + R.porteLargeur / 2 + i * (R.porteLargeur + R.espacePortes)));
   };
-  let largeur = REGLES_HALL.coteMin;
-  let profondeur = REGLES_HALL.coteMin;
-  let placements = remplirSegments(largeurs, segmentsHall(largeur, profondeur), REGLES_HALL.espacePortes);
-  let garde = 0;
-  while (!placements && garde < 1000) {
-    if (largeur <= profondeur) largeur += 1;
-    else profondeur += 1;
-    placements = remplirSegments(largeurs, segmentsHall(largeur, profondeur), REGLES_HALL.espacePortes);
-    garde += 1;
-  }
-  const portes = (placements ?? []).map((p) => ({
-    index: p.index,
-    mur: p.mur,
-    centre: p.mur === 'nord' ? p.x : p.z,
-    largeur: REGLES.porteLargeur,
-    hauteur: REGLES.porteHauteur,
+  // Les arches des côtés sont repoussées vers le fond, pour qu'on les voie dès l'arrivée (maquette 02).
+  const kCote = Math.max(nb.ouest, nb.est);
+  const totalCote = kCote * R.porteLargeur + (kCote - 1) * R.espacePortes;
+  const jeu = profondeur / 2 - R.panCoupe - R.espacePortes - totalCote / 2;
+  const recul = Math.max(0, Math.min(jeu, profondeur * 0.15));
+  const places = [
+    ...centres(nb.ouest, -1).map((centre) => ({ mur: 'ouest', centre: centre - recul })), // z décroissant : du proche au lointain
+    ...centres(nb.nord, 1).map((centre) => ({ mur: 'nord', centre })), // x croissant
+    ...centres(nb.est, 1).map((centre) => ({ mur: 'est', centre: centre - recul })), // z croissant : du lointain au proche
+  ];
+  const portes = places.map((p, index) => ({
+    index, ...p, largeur: R.porteLargeur, hauteur: R.porteHauteur,
   }));
+
   return {
     largeur,
     profondeur,
-    hauteur: REGLES.hauteurMurs,
+    hauteur: R.hauteur,
     portes,
     oeuvres: [],
-    depart: { x: 0, z: profondeur / 2 - 1.8, regard: 0 },
+    panCoupe: R.panCoupe,
+    obstacles: [{ x: 0, z: -R.reculSculpture, rayon: R.rayonSculpture }],
+    depart: { x: 0, z: profondeur / 2 - 1.3, regard: 0 },
   };
 }

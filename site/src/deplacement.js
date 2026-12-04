@@ -91,11 +91,40 @@ export function limiter(position, limites, portes = [], rayon = RAYON) {
   }
 
   // 2. Ailleurs : on reste dans la salle.
-  return {
-    x: Math.max(limites.minX + rayon, Math.min(limites.maxX - rayon, p.x)),
-    z: Math.max(limites.minZ + rayon, Math.min(limites.maxZ - rayon, p.z)),
-    porte: null,
-  };
+  let x = Math.max(limites.minX + rayon, Math.min(limites.maxX - rayon, p.x));
+  let z = Math.max(limites.minZ + rayon, Math.min(limites.maxZ - rayon, p.z));
+
+  // 3. Angles coupés (hall) : on reste de ce côté-ci du pan de mur en diagonale.
+  if (limites.panCoupe > 0) {
+    const L = (limites.maxX - limites.minX) / 2;
+    const P = (limites.maxZ - limites.minZ) / 2;
+    const cx = (limites.maxX + limites.minX) / 2;
+    const cz = (limites.maxZ + limites.minZ) / 2;
+    const borne = (L + P - limites.panCoupe) / Math.SQRT2 - rayon; // distance du centre au pan, le long de la diagonale
+    const sx = Math.sign(x - cx) || 1;
+    const sz = Math.sign(z - cz) || 1;
+    const d = ((x - cx) * sx + (z - cz) * sz) / Math.SQRT2;
+    if (d > borne) {
+      x -= ((d - borne) * sx) / Math.SQRT2;
+      z -= ((d - borne) * sz) / Math.SQRT2;
+    }
+  }
+
+  // 4. Obstacles ronds (sculpture, guide) : on en fait le tour.
+  for (const o of limites.obstacles ?? []) {
+    const dx = x - o.x;
+    const dz = z - o.z;
+    const distance = Math.hypot(dx, dz);
+    const mini = o.rayon + rayon;
+    if (distance < mini) {
+      // Pile au centre : on ressort vers le sud (côté d'où l'on vient d'habitude).
+      const ux = distance > 1e-6 ? dx / distance : 0;
+      const uz = distance > 1e-6 ? dz / distance : 1;
+      x = o.x + ux * mini;
+      z = o.z + uz * mini;
+    }
+  }
+  return { x, z, porte: null };
 }
 
 /**
