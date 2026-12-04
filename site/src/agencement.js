@@ -224,3 +224,50 @@ export function agencerHall(nombreSalles) {
     depart: { x: 0, z: profondeur / 2 - 1.3, regard: 0 },
   };
 }
+
+export const REGLES_PORTE_ENTREE = Object.freeze({
+  hauteur: 2.6, // du pied des poteaux (bas de l'image) au haut de l'arc
+  decollement: 0.03, // comme les oeuvres : juste devant la plinthe (2 cm), pour éviter le scintillement
+  basPorte: 35 / 1526, // dans l'image, le bas de la porte est au-dessus du pied des poteaux (≈ 6 cm)
+  margeCote: 0.3, // jeu minimum entre la porte et un pan coupé
+  margePlaque: 0.15, // entre le haut de la porte et le bas de la plaque
+  margeCorniche: 0.15, // la corniche occupe les 15 derniers centimètres des murs
+  plaqueLargeur: 3.4,
+  plaqueRatio: 3.17,
+});
+
+/**
+ * Porte d'entrée décorative du hall, au centre du mur sud, et place de la plaque « Galerie Briauthé ».
+ * La porte n'est pas un passage : elle n'entre jamais dans hall.portes.
+ * @param {{largeur:number, profondeur:number, hauteur:number, panCoupe?:number, portes:{mur:string}[]}} hall
+ * @param {number} [ratio] largeur / hauteur de l'image (inconnu tant qu'elle n'est pas chargée)
+ */
+export function placerPorteEntree(hall, ratio = 982 / 1526) {
+  const R = REGLES_PORTE_ENTREE;
+  const r = Number(ratio) > 0 ? Number(ratio) : 982 / 1526;
+  const sousCorniche = hall.hauteur - R.margeCorniche;
+  const plaqueHauteur = R.plaqueLargeur / R.plaqueRatio;
+  const plaqueAuSud = hall.portes.some((p) => p.mur === 'nord');
+  // Place libre entre les deux pans coupés du mur sud ; au-dessus, la plaque quand elle est au sud.
+  const largeurLibre = hall.largeur - 2 * (hall.panCoupe ?? 0) - 2 * R.margeCote;
+  const hauteurLibre = sousCorniche - (plaqueAuSud ? R.margePlaque + plaqueHauteur + 0.05 : 0.3);
+  const hauteur = Math.min(R.hauteur, hauteurLibre, largeurLibre / r);
+  const largeur = hauteur * r;
+  const basPorte = hauteur * R.basPorte;
+  const porte = {
+    mur: 'sud',
+    x: 0,
+    y: hauteur / 2,
+    z: hall.profondeur / 2 - R.decollement,
+    rotation: Math.PI,
+    largeur,
+    hauteur,
+    // Seuil anthracite derrière l'image, du mur jusqu'à elle : il comble l'écart sous la porte,
+    // les pieds des poteaux restent devant.
+    seuil: { largeur: largeur - 0.01, hauteur: basPorte, saillie: R.decollement - 0.002 },
+  };
+  const plaque = plaqueAuSud
+    ? { mur: 'sud', centre: 0, y: hauteur + R.margePlaque + plaqueHauteur / 2, largeur: R.plaqueLargeur, hauteur: plaqueHauteur }
+    : { mur: 'nord', centre: 0, y: hall.hauteur * 0.62, largeur: R.plaqueLargeur, hauteur: plaqueHauteur };
+  return { porte, plaque };
+}
