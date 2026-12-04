@@ -34,6 +34,12 @@ export function rectangleSalle(porte, largeur, profondeur, taille = 2.4) {
   }
 }
 
+/** Trait de la porte d'entrée sur le plan : au centre du mur sud, de la largeur de la porte. */
+export function traitEntree(largeur, profondeur, largeurPorte = 1.7) {
+  const P = profondeur / 2;
+  return { x1: -largeurPorte / 2, y1: P, x2: largeurPorte / 2, y2: P };
+}
+
 export class Plan {
   constructor(conteneur) {
     const el = document.createElement('nav');
@@ -61,6 +67,9 @@ export class Plan {
       points: contourHall(hall.largeur, hall.profondeur, hall.panCoupe).map((c) => c.join(',')).join(' '),
       class: 'plan-hall',
     }));
+    // Porte d'entrée : un trait court au milieu du mur sud, sans lien (ce n'est pas un passage).
+    const entree = traitEntree(hall.largeur, hall.profondeur);
+    dessin.append(svg('line', { ...entree, class: 'plan-entree' }));
     for (const porte of hall.portes) {
       const salle = salles[porte.index];
       const r = rectangleSalle(porte, hall.largeur, hall.profondeur);
