@@ -26,7 +26,7 @@ import {
   TorusGeometry,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { placerPorteEntree } from './agencement.js';
+import { decorMurSud, placerPorteEntree } from './agencement.js';
 import { estNouvelle } from './catalogue.js';
 import { textureBeton, textureHalo, textureLueurAnneau } from './decor3d.js';
 import { urlSilhouette } from './personnage.js';
@@ -428,6 +428,35 @@ function construireGuide(groupe, place, pose, textures) {
 }
 
 /**
+ * Moulures du mur sud du hall, autour de la porte d'entrée : pilastres, panneaux moulurés et frise,
+ * en relief léger, de la teinte de la corniche.
+ */
+function construireMoulures(groupe, m, agencement) {
+  const { pilastres, panneaux, frise, hautPilastre } = decorMurSud(agencement);
+  const P = agencement.profondeur / 2;
+  const geos = new Map();
+  // Baguette posée sur le mur sud (face au nord) : centre (x, y), taille (l × h), saillie d.
+  const baguette = (x, y, l, h, d) => {
+    const cle = `${l.toFixed(3)}|${h.toFixed(3)}|${d}`;
+    if (!geos.has(cle)) geos.set(cle, new BoxGeometry(l, h, d));
+    const mesh = new Mesh(geos.get(cle), m.corniche);
+    mesh.position.set(x, y, P - d / 2);
+    groupe.add(mesh);
+  };
+  const e = 0.035; // largeur d'une moulure
+  for (const p of pilastres) baguette(p.x, hautPilastre / 2, p.largeur, hautPilastre, 0.025);
+  baguette(0, frise.y, frise.fin - frise.debut, 0.05, 0.018);
+  for (const p of panneaux) {
+    const h = p.haut - p.bas;
+    const yc = (p.haut + p.bas) / 2;
+    baguette(p.x, p.haut - e / 2, p.largeur, e, 0.012);
+    baguette(p.x, p.bas + e / 2, p.largeur, e, 0.012);
+    baguette(p.x - p.largeur / 2 + e / 2, yc, e, h - 2 * e, 0.012);
+    baguette(p.x + p.largeur / 2 - e / 2, yc, e, h - 2 * e, 0.012);
+  }
+}
+
+/**
  * Porte d'entrée du hall : un simple décor (ni passage, ni cible), qui apparaît d'un coup avec son seuil
  * quand l'image arrive. Tant qu'elle n'est pas là, ou si elle n'arrive pas, le mur sud reste nu.
  */
@@ -595,6 +624,7 @@ export function construireSalle(agencement, {
   }
 
   // Porte d'entrée (hall) : décor du mur sud, chargé sans bloquer l'affichage.
+  if (porteEntree) construireMoulures(groupe, m, agencement);
   const arreterPorte = porteEntree ? construirePorteEntree(groupe, agencement, porteEntree, textures, anisotropie) : null;
 
   // Plaque du hall : le nom de la galerie, peint sur le mur sud, au-dessus de la porte d'entrée.
@@ -602,7 +632,7 @@ export function construireSalle(agencement, {
   if (plaque) {
     const place = placerPorteEntree({ ...agencement, portes }).plaque;
     const texte = textePanneau(plaque, {
-      surtitre: 'Galerie', anisotropie, grand: true, clair: surAccent(place.mur, 0),
+      surtitre: 'Galerie', anisotropie, grand: true, filet: true, clair: surAccent(place.mur, 0),
     });
     textures.push(texte);
     planSurMur(groupe, new PlaneGeometry(place.largeur, place.hauteur),

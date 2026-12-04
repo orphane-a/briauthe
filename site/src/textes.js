@@ -73,7 +73,7 @@ export function texteCartel(titre, nouveau, anisotropie = 1) {
  * clair : texte crème (sur le pan bordeaux) ; sinon bordeaux foncé sur le mur crème. Proportions 3,17 : 1.
  */
 export function textePanneau(nom, {
-  surtitre = '', sousTitre = '', miseEnAvant = false, clair = false, grand = false, anisotropie = 1,
+  surtitre = '', sousTitre = '', miseEnAvant = false, clair = false, grand = false, filet = false, anisotropie = 1,
 } = {}) {
   const L = 1024;
   const H = 324;
@@ -91,7 +91,19 @@ export function textePanneau(nom, {
   if (surtitre) {
     ctx.font = `600 34px ${SANS}`;
     ctx.fillStyle = secondaire;
-    ctx.fillText(espacer(surtitre), L / 2, 40);
+    ctx.fillText(espacer(surtitre), L / 2, filet ? 32 : 40);
+  }
+  if (filet) {
+    // Filet fin orné d'un petit losange, entre le surtitre et le nom (plaque du hall).
+    ctx.fillStyle = secondaire;
+    ctx.fillRect(L / 2 - 250, 69, 500, 3);
+    ctx.beginPath();
+    ctx.moveTo(L / 2, 58);
+    ctx.lineTo(L / 2 + 11, 70.5);
+    ctx.lineTo(L / 2, 83);
+    ctx.lineTo(L / 2 - 11, 70.5);
+    ctx.closePath();
+    ctx.fill();
   }
   let taille = grand ? 200 : 140;
   ctx.font = `600 ${taille}px ${SERIF}`;
@@ -102,7 +114,7 @@ export function textePanneau(nom, {
   ctx.fillStyle = principal;
   const lignes = couper(ctx, nom, 960, 2);
   const hauteurLigne = taille * 0.95;
-  const yCentre = grand ? 185 : 152;
+  const yCentre = grand ? (filet ? 195 : 185) : 152;
   let y = yCentre - ((lignes.length - 1) * hauteurLigne) / 2;
   for (const ligne of lignes) {
     ctx.fillText(ligne, L / 2, y);
