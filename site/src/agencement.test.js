@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agencerHall, agencerSalle, placerPorteEntree, REGLES, tailleOeuvre,
+  agencerHall, agencerSalle, decorMurSud, placerPorteEntree, REGLES, tailleOeuvre,
 } from './agencement.js';
 
 const formats = [[3000, 2000], [2000, 3000], [2400, 2400], [3200, 1800], [1000, 4000]];
@@ -169,5 +169,35 @@ describe('placerPorteEntree', () => {
     const { porte } = placerPorteEntree(agencerHall(1), 0);
     expect(porte.hauteur).toBeCloseTo(2.6, 9);
     expect(porte.largeur).toBeGreaterThan(0);
+  });
+});
+
+describe.each([1, 2, 3, 7])('décor du mur sud d’un hall de %i salles', (n) => {
+  const hall = agencerHall(n);
+  const decor = decorMurSud(hall);
+  const { porte, plaque } = placerPorteEntree(hall);
+  const bord = hall.largeur / 2 - hall.panCoupe;
+
+  it('laisse la porte et la plaque dans une zone centrale lisse', () => {
+    const zone = Math.min(...decor.pilastres.map((p) => Math.abs(p.x) - p.largeur / 2));
+    expect(zone).toBeGreaterThan(porte.largeur / 2);
+    expect(zone).toBeGreaterThan(plaque.largeur / 2);
+    for (const p of decor.panneaux) expect(Math.abs(p.x) - p.largeur / 2).toBeGreaterThan(zone);
+  });
+
+  it('a des panneaux symétriques, entre les pans coupés, sous la frise et au-dessus de la plinthe', () => {
+    expect(decor.panneaux.length).toBeGreaterThanOrEqual(2);
+    expect(decor.panneaux.reduce((t, p) => t + p.x, 0)).toBeCloseTo(0, 9);
+    for (const p of decor.panneaux) {
+      expect(Math.abs(p.x) + p.largeur / 2).toBeLessThan(bord);
+      expect(p.largeur).toBeLessThanOrEqual(1.8 + 1e-9);
+      expect(p.bas).toBeGreaterThan(0.08);
+      expect(p.haut).toBeLessThan(decor.frise.y);
+    }
+  });
+
+  it('place la frise au-dessus de la plaque et sous la corniche', () => {
+    expect(decor.frise.y).toBeLessThan(hall.hauteur - 0.15);
+    if (plaque.mur === 'sud') expect(decor.frise.y).toBeGreaterThan(plaque.y + plaque.hauteur / 2);
   });
 });

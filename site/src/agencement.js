@@ -271,3 +271,40 @@ export function placerPorteEntree(hall, ratio = 982 / 1526) {
     : { mur: 'nord', centre: 0, y: hall.hauteur * 0.62, largeur: R.plaqueLargeur, hauteur: plaqueHauteur };
   return { porte, plaque };
 }
+
+export const REGLES_MUR_SUD = Object.freeze({
+  demiZoneCentrale: 1.95, // la porte et la plaque (3,4 m) dans une zone centrale lisse
+  pilastre: 0.14, // largeur des pilastres qui bordent la zone centrale
+  marge: 0.18, // jeu entre un panneau et ce qui l'entoure
+  largeurPanneauMax: 1.8, // au-delà, on divise en plusieurs panneaux
+  basPanneau: 0.3, // au-dessus de la plinthe
+  frise: 0.35, // bandeau sous la corniche
+});
+
+/**
+ * Décor mouluré du mur sud du hall (image d'Anne) : zone centrale lisse pour la porte et la plaque,
+ * bordée de deux pilastres ; panneaux moulurés de part et d'autre ; frise sous la corniche.
+ * Tout reste entre les deux pans coupés. Positions en x le long du mur, hauteurs en y.
+ */
+export function decorMurSud(hall) {
+  const R = REGLES_MUR_SUD;
+  const bord = hall.largeur / 2 - (hall.panCoupe ?? 0); // fin du mur droit, avant le pan coupé
+  const sousCorniche = hall.hauteur - REGLES_PORTE_ENTREE.margeCorniche;
+  const yFrise = sousCorniche - R.frise;
+  const pilastres = [-1, 1].map((s) => ({ x: s * (R.demiZoneCentrale + R.pilastre / 2), largeur: R.pilastre }));
+  const debut = R.demiZoneCentrale + R.pilastre + R.marge;
+  const fin = bord - R.marge;
+  const panneaux = [];
+  const dispo = fin - debut;
+  if (dispo > 0.5) {
+    const n = Math.ceil(dispo / R.largeurPanneauMax);
+    const largeur = (dispo - (n - 1) * R.marge) / n;
+    for (let i = 0; i < n; i += 1) {
+      const centre = debut + largeur / 2 + i * (largeur + R.marge);
+      for (const s of [-1, 1]) {
+        panneaux.push({ x: s * centre, largeur, bas: R.basPanneau, haut: yFrise - R.marge });
+      }
+    }
+  }
+  return { pilastres, panneaux, frise: { y: yFrise, debut: -bord, fin: bord }, hautPilastre: yFrise };
+}
