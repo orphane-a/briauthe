@@ -158,6 +158,7 @@ async function preparer3D() {
         galerie.images.liberer();
         const construite = construireSalle(hall, {
           portes, plaque: 'Briauthé', anisotropie: galerie.anisotropie, reflets: !galerie.mobile,
+          porteEntree: '/decor/porte-entree.webp', // décor seulement : ni passage, ni cible
           guide: poseDeLaPiece(-1, salles), // l'artiste accueille le visiteur, les mains ouvertes
         });
         const porteQuittee = portes.find((p) => p.cible === depuis);

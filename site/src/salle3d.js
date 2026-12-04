@@ -26,6 +26,7 @@ import {
   TorusGeometry,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { placerPorteEntree } from './agencement.js';
 import { estNouvelle } from './catalogue.js';
 import { textureBeton, textureHalo, textureLueurAnneau } from './decor3d.js';
 import { urlSilhouette } from './personnage.js';
@@ -426,6 +427,44 @@ function construireGuide(groupe, place, pose, textures) {
   return silhouette;
 }
 
+/**
+ * Porte d'entrée du hall : un simple décor (ni passage, ni cible), qui apparaît d'un coup avec son seuil
+ * quand l'image arrive. Tant qu'elle n'est pas là, ou si elle n'arrive pas, le mur sud reste nu.
+ */
+function construirePorteEntree(groupe, agencement, url, textures, anisotropie) {
+  let libere = false;
+  const chargeur = new TextureLoader();
+  const charger = () => chargeur.load(url, (t) => {
+    if (libere) { t.dispose(); return; }
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = anisotropie;
+    textures.push(t);
+    const { porte } = placerPorteEntree(agencement, t.image.width / t.image.height);
+    const decor = new Group();
+    decor.position.set(porte.x, 0, porte.z);
+    decor.rotation.y = porte.rotation;
+    // Matière éclairée comme les murs : la porte ne paraît ni plus claire ni plus sombre qu'eux.
+    const image = new Mesh(new PlaneGeometry(porte.largeur, porte.hauteur),
+      new MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.05 }));
+    image.position.y = porte.y;
+    image.userData.decor = 'porte-entree';
+    decor.add(image);
+    const { seuil } = porte;
+    const bloc = new Mesh(new BoxGeometry(seuil.largeur, seuil.hauteur, seuil.saillie),
+      new MeshLambertMaterial({ color: COULEURS.anthracite }));
+    // Derrière l'image (les poteaux du cordon restent devant), collé au mur.
+    bloc.position.set(0, seuil.hauteur / 2, -0.002 - seuil.saillie / 2);
+    decor.add(bloc);
+    groupe.add(decor);
+    groupe.userData.aRedessiner = true;
+  }, undefined, () => {
+    // Pas d'image : le hall reste utilisable, le mur sud reste nu.
+    console.warn(`Image de la porte d'entrée indisponible : ${url}`);
+  });
+  charger();
+  return () => { libere = true; };
+}
+
 /** Pan de mur bordeaux : derrière l'oeuvre la plus centrale du mur nord ; dans le hall, tout le mur du fond. */
 function choisirAccent(agencement) {
   const { largeur } = agencement;
@@ -448,9 +487,11 @@ function choisirAccent(agencement) {
  * @param {import('./images.js').Images} options.images
  * @param {boolean} [options.reflets] reflets du sol (ordinateur seulement)
  * @param {number|null} [options.guide] numéro de pose (1 à 9) de la guide qui se tient dans la pièce
+ * @param {string|null} [options.porteEntree] image de la porte d'entrée décorative (hall seulement)
  */
 export function construireSalle(agencement, {
   oeuvres = [], portes = [], images, maintenant = new Date(), anisotropie = 1, plaque, reflets = false, guide = null,
+  porteEntree = null,
 } = {}) {
   const { largeur, profondeur, hauteur } = agencement;
   const groupe = new Group();
@@ -553,17 +594,20 @@ export function construireSalle(agencement, {
     });
   }
 
-  // Plaque au mur sud (hall) : le nom de la galerie, peint sur le mur.
+  // Porte d'entrée (hall) : décor du mur sud, chargé sans bloquer l'affichage.
+  const arreterPorte = porteEntree ? construirePorteEntree(groupe, agencement, porteEntree, textures, anisotropie) : null;
+
+  // Plaque du hall : le nom de la galerie, peint sur le mur sud, au-dessus de la porte d'entrée.
   // Sans arche au fond (deux salles), elle orne le mur bordeaux face au visiteur.
   if (plaque) {
-    const murPlaque = portes.some((p) => p.mur === 'nord') ? 'sud' : 'nord';
+    const place = placerPorteEntree({ ...agencement, portes }).plaque;
     const texte = textePanneau(plaque, {
-      surtitre: 'Galerie', anisotropie, grand: true, clair: surAccent(murPlaque, 0),
+      surtitre: 'Galerie', anisotropie, grand: true, clair: surAccent(place.mur, 0),
     });
     textures.push(texte);
-    planSurMur(groupe, new PlaneGeometry(3.4, 3.4 / 3.17),
+    planSurMur(groupe, new PlaneGeometry(place.largeur, place.hauteur),
       new MeshBasicMaterial({ map: texte, transparent: true, depthWrite: false }),
-      murPlaque, 0, murPlaque === 'nord' ? hauteur * 0.62 : 2.2, largeur, profondeur, 0.012);
+      place.mur, place.centre, place.y, largeur, profondeur, 0.012);
   }
 
   const partagees = new Set(Object.values(m).filter((v) => v?.isMaterial));
@@ -583,6 +627,7 @@ export function construireSalle(agencement, {
       obstacles,
     },
     liberer() {
+      arreterPorte?.();
       for (const objet of aLiberer) objet.dispose?.();
       groupe.traverse((objet) => {
         if (objet.geometry) objet.geometry.dispose();
