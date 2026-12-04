@@ -1,7 +1,7 @@
 // Moteur de la galerie : rendu Three.js, caméra à hauteur d'yeux, salle affichée.
 // Ne dessine que lorsque quelque chose a changé, pour épargner la batterie des téléphones.
 import {
-  Color, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer,
+  AmbientLight, Color, DirectionalLight, HemisphereLight, NeutralToneMapping, PerspectiveCamera, Scene, WebGLRenderer,
 } from 'three';
 import { Images } from './images.js';
 import {
@@ -31,9 +31,17 @@ export class Galerie {
     this.camera.rotation.order = 'YXZ';
     this.camera.position.set(0, HAUTEUR_YEUX, 0);
 
+    // Lumière chaude et douce, venue d'en haut, commune au hall et aux salles : pas de saut de teinte au passage.
+    this.scene.add(new HemisphereLight(0xfff3e2, 0x5a524b, 2.1));
+    this.scene.add(new AmbientLight(0xfff1e0, 0.45));
+    const lumiere = new DirectionalLight(0xfff0dc, 0.9);
+    lumiere.position.set(1.5, 13, 3);
+    this.scene.add(lumiere);
+
     // Téléphone : images « moyen » ; ordinateur : « grand ».
     this.images = new Images(this.reglages.taille, this.anisotropie);
-    this.salle = null;
+    /** Pièces construites (au plus deux : la courante et sa voisine). */
+    this.pieces = new Set();
     this.aRedessiner = true;
     this.avantImage = [];
 
@@ -47,9 +55,11 @@ export class Galerie {
       const dt = Math.min(ecart, 0.1);
       precedent = maintenant;
       for (const tache of this.avantImage) if (tache(dt)) this.aRedessiner = true;
-      if (this.salle?.groupe.userData.aRedessiner) {
-        this.salle.groupe.userData.aRedessiner = false;
-        this.aRedessiner = true;
+      for (const piece of this.pieces) {
+        if (piece.groupe.userData.aRedessiner) {
+          piece.groupe.userData.aRedessiner = false;
+          this.aRedessiner = true;
+        }
       }
       if (this.aRedessiner) {
         this.aRedessiner = false;
@@ -81,16 +91,29 @@ export class Galerie {
     this.aRedessiner = true;
   }
 
-  /** Remplace la salle affichée (l'ancienne est libérée) et place le visiteur. */
-  afficher(salle, depart) {
-    if (this.salle) {
-      this.scene.remove(this.salle.groupe);
-      this.salle.liberer();
-    }
-    this.salle = salle;
-    this.scene.add(salle.groupe);
-    this.camera.position.set(depart.x, HAUTEUR_YEUX, depart.z);
-    this.camera.rotation.set(0, depart.regard, 0);
+  /** Ajoute une pièce construite à la scène, placée dans le repère du hall (pose : { x, z, angle }). */
+  ajouter(piece, pose = { x: 0, z: 0, angle: 0 }) {
+    piece.groupe.position.set(pose.x, 0, pose.z);
+    piece.groupe.rotation.y = pose.angle;
+    piece.groupe.updateMatrixWorld(true);
+    this.pieces.add(piece);
+    this.scene.add(piece.groupe);
+    this.aRedessiner = true;
+  }
+
+  /** Retire une pièce de la scène et libère sa mémoire (géométries, matières, textures du décor). */
+  retirer(piece) {
+    if (!piece || !this.pieces.has(piece)) return;
+    this.pieces.delete(piece);
+    this.scene.remove(piece.groupe);
+    piece.liberer();
+    this.aRedessiner = true;
+  }
+
+  /** Place le visiteur (repère du hall), sans toucher au tangage si on ne le donne pas. */
+  placer(x, z, lacet, tangage = this.camera.rotation.x) {
+    this.camera.position.set(x, HAUTEUR_YEUX, z);
+    this.camera.rotation.set(tangage, lacet, 0);
     this.aRedessiner = true;
   }
 }
