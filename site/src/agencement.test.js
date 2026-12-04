@@ -96,7 +96,7 @@ describe('forme de la salle', () => {
 
 describe.each([1, 2, 3, 7])('porte d’entrée d’un hall de %i salles', (n) => {
   const hall = agencerHall(n);
-  const ratio = 982 / 1526;
+  const ratio = 984 / 1476;
   const { porte, plaque } = placerPorteEntree(hall, ratio);
   const corniche = hall.hauteur - 0.15;
 
@@ -123,13 +123,6 @@ describe.each([1, 2, 3, 7])('porte d’entrée d’un hall de %i salles', (n) =>
   it('ne touche aucune arche et n’est pas un passage', () => {
     expect(hall.portes.some((p) => p.mur === 'sud')).toBe(false);
     expect(hall.portes).not.toContain(porte);
-  });
-
-  it('a un seuil qui comble le bas de la porte, sans dépasser sa largeur', () => {
-    expect(porte.seuil.hauteur).toBeCloseTo(0.06, 2);
-    expect(porte.seuil.largeur).toBeLessThanOrEqual(porte.largeur);
-    // Entre le mur et l'image : les pieds des poteaux restent devant lui.
-    expect(porte.seuil.saillie).toBeLessThan(hall.profondeur / 2 - porte.z);
   });
 
   it('se tient devant la plinthe (2 cm) pour ne pas scintiller', () => {

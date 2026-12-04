@@ -457,7 +457,7 @@ function construireMoulures(groupe, m, agencement) {
 }
 
 /**
- * Porte d'entrée du hall : un simple décor (ni passage, ni cible), qui apparaît d'un coup avec son seuil
+ * Porte d'entrée du hall : un simple décor (ni passage, ni cible), qui apparaît d'un coup
  * quand l'image arrive. Tant qu'elle n'est pas là, ou si elle n'arrive pas, le mur sud reste nu.
  */
 function construirePorteEntree(groupe, agencement, url, textures, anisotropie) {
@@ -478,12 +478,6 @@ function construirePorteEntree(groupe, agencement, url, textures, anisotropie) {
     image.position.y = porte.y;
     image.userData.decor = 'porte-entree';
     decor.add(image);
-    const { seuil } = porte;
-    const bloc = new Mesh(new BoxGeometry(seuil.largeur, seuil.hauteur, seuil.saillie),
-      new MeshLambertMaterial({ color: COULEURS.anthracite }));
-    // Derrière l'image (les poteaux du cordon restent devant), collé au mur.
-    bloc.position.set(0, seuil.hauteur / 2, -0.002 - seuil.saillie / 2);
-    decor.add(bloc);
     groupe.add(decor);
     groupe.userData.aRedessiner = true;
   }, undefined, () => {
