@@ -367,6 +367,20 @@ html, body {
 .vo-precedent { left: max(40px, env(safe-area-inset-left)); }
 .vo-suivant { right: max(40px, env(safe-area-inset-right)); }
 
+/* Zoom : l'image passe au-dessus de tout, la légende et les flèches s'effacent */
+.vue-oeuvre { overflow: hidden; outline: none; }
+.vo-image { cursor: zoom-in; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vue-oeuvre.zoomee .vo-image { position: relative; z-index: 1; cursor: grab; }
+.vue-oeuvre.zoomee .vo-legende,
+.vue-oeuvre.zoomee .vo-nav { visibility: hidden; }
+.vue-oeuvre .vo-fermer,
+.vue-oeuvre .vo-zoom { z-index: 2; }
+.vue-oeuvre .vo-zoom {
+  position: absolute;
+  top: max(28px, env(safe-area-inset-top));
+  right: calc(max(32px, env(safe-area-inset-right)) + 64px);
+}
+
 /* Écran étroit : l'image au-dessus, la légende dessous, flèches en bas */
 @media (max-width: 900px) {
   .vue-oeuvre { padding: max(80px, env(safe-area-inset-top)) 16px 96px; }
@@ -380,6 +394,7 @@ html, body {
   .vo-precedent { left: calc(50% - 64px); }
   .vo-suivant { right: calc(50% - 64px); }
   .vue-oeuvre .vo-fermer { top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
+  .vue-oeuvre .vo-zoom { top: max(16px, env(safe-area-inset-top)); right: calc(max(16px, env(safe-area-inset-right)) + 64px); }
 }
 
 /* Fondu au noir entre deux pièces */
