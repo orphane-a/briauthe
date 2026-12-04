@@ -876,14 +876,16 @@ body:not([data-mode="3d"]) .joystick { display: none; }
 }
 
 /* ---------- La guide (l'artiste qui accompagne la visite) ---------- */
+/* Son visage reste en bas à droite, dans le hall comme dans les salles ; la bulle s'ouvre à sa gauche. */
 .guide {
   position: fixed;
-  right: max(24px, env(safe-area-inset-right));
-  bottom: 0;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
   z-index: 3;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: flex-end;
+  gap: 14px;
   pointer-events: none;
 }
 
@@ -892,9 +894,11 @@ body:not([data-mode="3d"]) .plan { display: none; }
 
 .guide-bulle {
   position: relative;
-  max-width: 260px;
-  margin: 0 0 -8px;
-  padding: 16px 20px;
+  max-width: min(320px, calc(100vw - 150px));
+  max-height: 46vh;
+  overflow-y: auto;
+  margin: 0 0 14px;
+  padding: 16px 38px 12px 20px;
   border-radius: 20px 20px 4px 20px;
   background: var(--creme);
   color: var(--anthracite);
@@ -902,18 +906,71 @@ body:not([data-mode="3d"]) .plan { display: none; }
   line-height: 1.45;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   pointer-events: auto;
-  cursor: pointer;
   transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+/* Pointe de la bulle, vers le visage */
+.guide-bulle::after {
+  content: '';
+  position: absolute;
+  right: -9px;
+  bottom: 12px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 9px 0 9px 10px;
+  border-color: transparent transparent transparent var(--creme);
 }
 
 .guide-bulle[hidden] { display: none; }
 .guide-bulle.disparait { opacity: 0; transform: translateY(6px); }
+.guide-texte { margin: 0; }
 
-.guide-avatar {
-  display: block;
+.guide-fermer {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
+  color: var(--anthracite);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.guide-fermer:hover { background: rgba(43, 45, 49, 0.08); }
+
+.guide-silence {
+  display: block;
+  margin: 10px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--bordeaux);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.guide-fermer:focus-visible,
+.guide-silence:focus-visible { outline: 3px solid var(--bordeaux); outline-offset: 2px; }
+
+/* Le visage : médaillon rond, cercle bordeaux et crème, petit point quand elle a quelque chose à dire. */
+.guide-avatar {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border: 3px solid var(--creme);
+  border-radius: 50%;
+  background: var(--bordeaux);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
@@ -921,49 +978,38 @@ body:not([data-mode="3d"]) .plan { display: none; }
 
 .guide-avatar img {
   display: block;
-  width: auto;
-  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.45));
-}
-
-.guide-avatar:focus-visible { outline: 3px solid var(--creme); outline-offset: 4px; border-radius: 12px; }
-
-/* Hall : la guide en pied, comme sur la maquette ; la bulle part à gauche de sa main. */
-.guide[data-piece="hall"] { flex-direction: row; align-items: flex-start; gap: 0; }
-.guide[data-piece="hall"] .guide-bulle { margin: 70px -24px 0 0; }
-.guide[data-piece="hall"] .guide-avatar img { height: min(48vh, 430px); }
-
-/* Salles : elle est déjà dans la pièce en 3D, ici juste son portrait dans un médaillon. */
-.guide[data-piece="salle"] { bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px)); gap: 14px; }
-.guide[data-piece="salle"] .guide-bulle { margin: 0; }
-.guide[data-piece="salle"] .guide-avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid var(--creme);
-  background: var(--bordeaux);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-}
-.guide[data-piece="salle"] .guide-avatar img {
   width: 100%;
-  height: auto;
-  margin-top: 4px;
-  transform: scale(2.4);
-  transform-origin: 50% 6%;
-  filter: none;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
-.guide[data-piece="salle"] .guide-avatar:focus-visible { border-radius: 50%; }
+
+.guide-avatar:focus-visible { outline: 3px solid var(--creme); outline-offset: 4px; }
+
+.guide-point {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--creme);
+  border-radius: 50%;
+  background: #e0455f;
+}
+
+.guide-point[hidden] { display: none; }
 
 /* Téléphone : plus petite, à droite du joystick */
 @media (max-width: 700px), (pointer: coarse) {
-  .guide { right: max(8px, env(safe-area-inset-right)); }
-  .guide-bulle { max-width: min(230px, calc(100vw - 110px)); padding: 12px 16px; font-size: 15px; }
-  .guide[data-piece="hall"] { flex-direction: column; align-items: flex-end; }
-  .guide[data-piece="hall"] .guide-bulle { margin: 0 8px -4px 0; }
-  .guide[data-piece="hall"] .guide-avatar img { height: min(26vh, 200px); }
-  .guide[data-piece="salle"] .guide-avatar { width: 60px; height: 60px; }
-  /* Dans les salles, la bulle reste à droite du joystick. */
-  .guide[data-piece="salle"] .guide-bulle { max-width: calc(100vw - 200px); }
+  .guide { right: max(10px, env(safe-area-inset-right)); gap: 10px; }
+  .guide-avatar { width: 72px; height: 72px; border-width: 2px; }
+  .guide-bulle {
+    max-width: calc(100vw - 210px);
+    max-height: 40vh;
+    margin-bottom: 10px;
+    padding: 12px 34px 10px 14px;
+    font-size: 15px;
+  }
   /* L'aide de la première visite passe en haut, pour ne pas chevaucher la guide ni le joystick. */
   .aide { top: calc(max(24px, env(safe-area-inset-top)) + 140px); bottom: auto; }
 }

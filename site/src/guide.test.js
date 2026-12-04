@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conseils, enLettres, messageArrivee } from './guide.js';
+import { conseils, enLettres, messageArrivee, presentationSalle } from './guide.js';
 
 describe('enLettres', () => {
   it('écrit les petits nombres en lettres, au féminin', () => {
@@ -9,16 +9,44 @@ describe('enLettres', () => {
   });
 });
 
-describe('messageArrivee', () => {
-  it('accueille dans le hall avec le nombre de salles', () => {
-    expect(messageArrivee({ piece: 'hall', nombreSalles: 3 })).toBe('Bienvenue ! Trois salles à découvrir. Par laquelle veux-tu commencer ?');
-    expect(messageArrivee({ piece: 'hall', nombreSalles: 1 })).toContain('Une salle');
-    expect(messageArrivee({ piece: 'hall', nombreSalles: 3, retour: true })).toContain('autre salle');
+describe('presentationSalle', () => {
+  it('préfère le texte de l’artiste quand il existe', () => {
+    expect(presentationSalle('Bleu', '  Le bleu des matins.  ')).toBe('Le bleu des matins.');
   });
 
-  it('présente la salle, avec le bon geste selon l’appareil', () => {
-    expect(messageArrivee({ piece: 'salle', nom: 'Bleu', nombreOeuvres: 6 })).toBe('Voici la salle Bleu : 6 oeuvres. Clique sur une oeuvre pour la voir en grand.');
-    expect(messageArrivee({ piece: 'salle', nom: 'Fête', nombreOeuvres: 1, mobile: true })).toBe('Voici la salle Fête : 1 oeuvre. Touche une oeuvre pour la voir en grand.');
+  it('simule la présentation avec un texte de démonstration, par thème puis générique', () => {
+    expect(presentationSalle('Émotions')).toContain('humeur');
+    expect(presentationSalle('Paysages imaginaires')).toContain('existent nulle part');
+    expect(presentationSalle('Fête')).toContain('l’artiste racontera bientôt');
+  });
+});
+
+describe('messageArrivee', () => {
+  it('explique la navigation dans le hall, sur ordinateur puis sur téléphone', () => {
+    const ordi = messageArrivee({ piece: 'hall' });
+    expect(ordi).toContain('flèches ou ZQSD');
+    expect(ordi).toContain('arche');
+    expect(ordi).not.toContain('mode démo');
+    const mobile = messageArrivee({ piece: 'hall', mobile: true });
+    expect(mobile).toContain('rond en bas à gauche');
+    expect(mobile).not.toContain('ZQSD');
+  });
+
+  it('signale le mode démo', () => {
+    expect(messageArrivee({ piece: 'hall', demo: true })).toContain('mode démo');
+  });
+
+  it('propose une autre salle quand on revient dans le hall', () => {
+    expect(messageArrivee({ piece: 'hall', retour: true })).toContain('autre salle');
+  });
+
+  it('présente la salle : nom, nombre d’oeuvres et thème', () => {
+    const texte = messageArrivee({ piece: 'salle', nom: 'Émotions', nombreOeuvres: 6 });
+    expect(texte).toContain('Voici la salle Émotions');
+    expect(texte).toContain('six oeuvres');
+    expect(texte).toContain('humeur');
+    expect(messageArrivee({ piece: 'salle', nom: 'Fête', nombreOeuvres: 1 })).toContain('une oeuvre.');
+    expect(messageArrivee({ piece: 'salle', nom: 'Fête', nombreOeuvres: 2, presentation: 'Des soirées.' })).toContain('Des soirées.');
   });
 });
 
@@ -26,6 +54,11 @@ describe('conseils', () => {
   it('cite la salle des nouveautés dans le hall, et ne parle pas du plan sur téléphone', () => {
     expect(conseils({ piece: 'hall', nouveautes: 'Bleu' }).join(' ')).toContain('salle Bleu');
     expect(conseils({ piece: 'hall', mobile: true }).join(' ')).not.toContain('plan');
+  });
+
+  it('donne le bon geste selon l’appareil dans les salles', () => {
+    expect(conseils({ piece: 'salle' })[0]).toContain('Clique sur une oeuvre');
+    expect(conseils({ piece: 'salle', mobile: true })[0]).toContain('Touche une oeuvre');
   });
 
   it('donne toujours au moins un conseil', () => {

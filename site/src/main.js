@@ -101,7 +101,7 @@ async function ouvrirListe(message = '') {
 async function preparer3D() {
   const [
     catalogue, { Galerie }, agencement, { construireSalle }, { Controles }, { montrerAide }, { creerJoystick }, navigation,
-    { Guide }, { Plan },
+    { Guide }, { Plan }, { poseDeLaPiece },
   ] = await Promise.all([
     catalogueP,
     progression.suivre(import('./galerie.js'), 4), // Three.js : le plus gros morceau
@@ -113,6 +113,7 @@ async function preparer3D() {
     import('./navigation.js'),
     import('./guide.js'),
     import('./plan.js'),
+    import('./personnage.js'),
     policesPretes(),
   ]);
   const { agencerSalle, agencerHall, departDevant } = agencement;
@@ -157,6 +158,7 @@ async function preparer3D() {
         galerie.images.liberer();
         const construite = construireSalle(hall, {
           portes, plaque: 'Briauthé', anisotropie: galerie.anisotropie, reflets: !galerie.mobile,
+          guide: poseDeLaPiece(-1, salles), // l'artiste accueille le visiteur, les mains ouvertes
         });
         const porteQuittee = portes.find((p) => p.cible === depuis);
         const depart = porteQuittee ? departDevant(porteQuittee, hall.largeur, hall.profondeur) : hall.depart;
@@ -172,7 +174,7 @@ async function preparer3D() {
         images: galerie.images,
         anisotropie: galerie.anisotropie,
         reflets: !galerie.mobile,
-        guide: 'salut', // elle attend le visiteur dans chaque salle
+        guide: poseDeLaPiece(index, salles), // elle attend le visiteur, avec ses pinceaux
       });
       return {
         construite, depart: a.depart, plan: a, nom: salle.nom, surtitre: `Salle ${index + 1} sur ${salles.length}`,
@@ -191,10 +193,15 @@ async function preparer3D() {
       document.body.dataset.piece = index < 0 ? 'hall' : 'salle';
       if (index < 0) {
         carte.afficher(piece.plan, salles, plusRecente);
-        guide.arriver({ piece: 'hall', nombreSalles: salles.length, retour: depuis !== null, nouveautes: salles[plusRecente]?.nom });
+        guide.arriver({
+          piece: 'hall', pose: poseDeLaPiece(-1, salles), demo: catalogue.demo, retour: depuis !== null, nouveautes: salles[plusRecente]?.nom,
+        });
       } else {
         carte.masquer();
-        guide.arriver({ piece: 'salle', nom: piece.nom, nombreOeuvres: salles[index].oeuvres.length });
+        guide.arriver({
+          piece: 'salle', pose: poseDeLaPiece(index, salles), nom: piece.nom, nombreOeuvres: salles[index].oeuvres.length,
+          presentation: salles[index].presentation,
+        });
       }
       document.title = index >= 0 ? `${piece.nom} · Briauthé` : 'Briauthé';
       if (adresse) {

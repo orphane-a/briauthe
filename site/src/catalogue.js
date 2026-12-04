@@ -45,6 +45,7 @@ export function normaliser(brut, dossier) {
     .map((s, i) => ({
       id: String(s.id ?? `salle-${i + 1}`),
       nom: String(s.nom ?? s.id ?? `Salle ${i + 1}`),
+      presentation: String(s.presentation ?? '').trim(), // texte de l'artiste sur le thème ; vide tant qu'il n'est pas rédigé
       oeuvres: (Array.isArray(s.oeuvres) ? s.oeuvres : []).filter(oeuvreValide).map((o) => {
         const moyen = o.images.moyen ?? o.images.grand;
         const grand = o.images.grand ?? moyen;

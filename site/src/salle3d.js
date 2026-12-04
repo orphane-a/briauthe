@@ -28,6 +28,7 @@ import {
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { estNouvelle } from './catalogue.js';
 import { textureBeton, textureHalo, textureLueurAnneau } from './decor3d.js';
+import { urlSilhouette } from './personnage.js';
 import { COULEURS } from './rendu.js';
 import { texteCartel, textePanneau } from './textes.js';
 
@@ -387,7 +388,7 @@ export function placeGuide(agencement) {
 
 /** La guide (l'artiste) en silhouette découpée, toujours tournée vers le visiteur, avec son ombre au sol. */
 function construireGuide(groupe, place, pose, textures) {
-  const hauteur = 1.66;
+  const hauteur = 1.6; // une petite dame d'environ 1,60 m
   const ombreCanvas = document.createElement('canvas');
   ombreCanvas.width = 128;
   ombreCanvas.height = 64;
@@ -413,7 +414,7 @@ function construireGuide(groupe, place, pose, textures) {
   silhouette.scale.set(hauteur * 0.35, hauteur, 1);
   silhouette.userData.guide = true;
   groupe.add(silhouette);
-  new TextureLoader().load(`/decor/artiste-${pose}.webp`, (t) => {
+  new TextureLoader().load(urlSilhouette(pose), (t) => {
     t.colorSpace = SRGBColorSpace;
     textures.push(t);
     matiere.map = t;
@@ -446,7 +447,7 @@ function choisirAccent(agencement) {
  *   surtitre?:string, sousTitre?:string, miseEnAvant?:boolean}[]} options.portes
  * @param {import('./images.js').Images} options.images
  * @param {boolean} [options.reflets] reflets du sol (ordinateur seulement)
- * @param {'salut'|'presente'|null} [options.guide] pose de la guide qui se tient dans la pièce
+ * @param {number|null} [options.guide] numéro de pose (1 à 9) de la guide qui se tient dans la pièce
  */
 export function construireSalle(agencement, {
   oeuvres = [], portes = [], images, maintenant = new Date(), anisotropie = 1, plaque, reflets = false, guide = null,
