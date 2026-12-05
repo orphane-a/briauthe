@@ -171,6 +171,9 @@ async function preparer3D() {
       if (hall) return;
       hall = construireSalle(hallPlan, {
         portes: portesHall, plaque: 'Briauthé', anisotropie: galerie.anisotropie, reflets: !galerie.mobile,
+        // Décor seulement : ni passage, ni cible. L'empreinte (md5 du fichier) force le rechargement
+        // quand l'image change, car le serveur garde les images 30 jours en cache sous le même nom.
+        porteEntree: '/decor/porte-entree.webp?v=e5ee0e91',
         guide: poseDeLaPiece(-1, salles), // l'artiste accueille le visiteur, les mains ouvertes
       });
       hall.groupe.userData.piece = -1;

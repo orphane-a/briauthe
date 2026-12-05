@@ -1048,6 +1048,7 @@ body:not([data-mode="3d"]) .plan { display: none; }
 .plan .etiquette { margin: 0 0 10px; }
 .plan svg { display: block; width: 100%; height: auto; overflow: visible; }
 .plan-hall { fill: var(--bordeaux-fonce); stroke: var(--creme); stroke-width: 0.15; }
+.plan-entree { stroke: #C9A878; stroke-width: 0.45; stroke-linecap: round; }
 .plan-salle { fill: #6B6F76; transition: fill 0.15s ease; }
 .plan-nouveautes { fill: var(--bordeaux); stroke: var(--creme); stroke-width: 0.1; }
 .plan a:hover .plan-salle, .plan a:focus-visible .plan-salle { fill: var(--creme); }

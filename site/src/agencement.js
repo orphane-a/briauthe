@@ -224,3 +224,82 @@ export function agencerHall(nombreSalles) {
     depart: { x: 0, z: profondeur / 2 - 1.3, regard: 0 },
   };
 }
+
+export const REGLES_PORTE_ENTREE = Object.freeze({
+  hauteur: 2.6, // du bas de la porte au haut de l'arc
+  decollement: 0.03, // comme les oeuvres : juste devant la plinthe (2 cm), pour éviter le scintillement
+  margeCote: 0.3, // jeu minimum entre la porte et un pan coupé
+  margePlaque: 0.15, // entre le haut de la porte et le bas de la plaque
+  margeCorniche: 0.15, // la corniche occupe les 15 derniers centimètres des murs
+  plaqueLargeur: 3.4,
+  plaqueRatio: 3.17,
+});
+
+/**
+ * Porte d'entrée décorative du hall, au centre du mur sud, et place de la plaque « Galerie Briauthé ».
+ * La porte n'est pas un passage : elle n'entre jamais dans hall.portes.
+ * @param {{largeur:number, profondeur:number, hauteur:number, panCoupe?:number, portes:{mur:string}[]}} hall
+ * @param {number} [ratio] largeur / hauteur de l'image (inconnu tant qu'elle n'est pas chargée)
+ */
+export function placerPorteEntree(hall, ratio = 984 / 1476) {
+  const R = REGLES_PORTE_ENTREE;
+  const r = Number(ratio) > 0 ? Number(ratio) : 984 / 1476;
+  const sousCorniche = hall.hauteur - R.margeCorniche;
+  const plaqueHauteur = R.plaqueLargeur / R.plaqueRatio;
+  const plaqueAuSud = hall.portes.some((p) => p.mur === 'nord');
+  // Place libre entre les deux pans coupés du mur sud ; au-dessus, la plaque quand elle est au sud.
+  const largeurLibre = hall.largeur - 2 * (hall.panCoupe ?? 0) - 2 * R.margeCote;
+  const hauteurLibre = sousCorniche - (plaqueAuSud ? R.margePlaque + plaqueHauteur + 0.05 : 0.3);
+  const hauteur = Math.min(R.hauteur, hauteurLibre, largeurLibre / r);
+  const largeur = hauteur * r;
+  const porte = {
+    mur: 'sud',
+    x: 0,
+    y: hauteur / 2,
+    z: hall.profondeur / 2 - R.decollement,
+    rotation: Math.PI,
+    largeur,
+    hauteur,
+  };
+  const plaque = plaqueAuSud
+    ? { mur: 'sud', centre: 0, y: hauteur + R.margePlaque + plaqueHauteur / 2, largeur: R.plaqueLargeur, hauteur: plaqueHauteur }
+    : { mur: 'nord', centre: 0, y: hall.hauteur * 0.62, largeur: R.plaqueLargeur, hauteur: plaqueHauteur };
+  return { porte, plaque };
+}
+
+export const REGLES_MUR_SUD = Object.freeze({
+  demiZoneCentrale: 1.95, // la porte et la plaque (3,4 m) dans une zone centrale lisse
+  pilastre: 0.14, // largeur des pilastres qui bordent la zone centrale
+  marge: 0.18, // jeu entre un panneau et ce qui l'entoure
+  largeurPanneauMax: 1.8, // au-delà, on divise en plusieurs panneaux
+  basPanneau: 0.3, // au-dessus de la plinthe
+  frise: 0.35, // bandeau sous la corniche
+});
+
+/**
+ * Décor mouluré du mur sud du hall (image d'Anne) : zone centrale lisse pour la porte et la plaque,
+ * bordée de deux pilastres ; panneaux moulurés de part et d'autre ; frise sous la corniche.
+ * Tout reste entre les deux pans coupés. Positions en x le long du mur, hauteurs en y.
+ */
+export function decorMurSud(hall) {
+  const R = REGLES_MUR_SUD;
+  const bord = hall.largeur / 2 - (hall.panCoupe ?? 0); // fin du mur droit, avant le pan coupé
+  const sousCorniche = hall.hauteur - REGLES_PORTE_ENTREE.margeCorniche;
+  const yFrise = sousCorniche - R.frise;
+  const pilastres = [-1, 1].map((s) => ({ x: s * (R.demiZoneCentrale + R.pilastre / 2), largeur: R.pilastre }));
+  const debut = R.demiZoneCentrale + R.pilastre + R.marge;
+  const fin = bord - R.marge;
+  const panneaux = [];
+  const dispo = fin - debut;
+  if (dispo > 0.5) {
+    const n = Math.ceil(dispo / R.largeurPanneauMax);
+    const largeur = (dispo - (n - 1) * R.marge) / n;
+    for (let i = 0; i < n; i += 1) {
+      const centre = debut + largeur / 2 + i * (largeur + R.marge);
+      for (const s of [-1, 1]) {
+        panneaux.push({ x: s * centre, largeur, bas: R.basPanneau, haut: yFrise - R.marge });
+      }
+    }
+  }
+  return { pilastres, panneaux, frise: { y: yFrise, debut: -bord, fin: bord }, hautPilastre: yFrise };
+}
