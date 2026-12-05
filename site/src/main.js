@@ -119,19 +119,17 @@ async function preparer3D() {
   const { agencerSalle, agencerHall, departDevant } = agencement;
   const { adressePour, distancePorte, salleDepuisAdresse, salleLaPlusRecente } = navigation;
   const {
-    cheminPassage, depuisSas, lacetVersHall, limiterVisite, modeSaut, pieceCourante, poseSalle,
-    PROFONDEUR_SAS, salleVoisine, versHall, versSas,
+    archeLaPlusProche, cheminPassage, depuisSas, emprise, lacetVersHall, limiterVisite, modeSaut, pieceCourante,
+    poseSalle, PROFONDEUR_SAS, salleVoisine, sallesMasquees, versHall, versSas,
   } = passage;
 
   const galerie = new Galerie(canvas);
   const salles = catalogue.salles;
   const plusRecente = salleLaPlusRecente(salles);
 
-  // Lien partagé vers une salle : ses miniatures comptent dans la barre, pour arriver devant des murs remplis.
-  const premiere = salleDepuisAdresse(window.location.hash, salles);
-  if (premiere >= 0) {
-    await Promise.allSettled(salles[premiere].oeuvres.map((o) => progression.suivre(galerie.images.texture(o.images.mini), 0.25)));
-  }
+  // Toutes les miniatures comptent dans la barre : chaque salle est déjà remplie quand on la voit à travers son arche.
+  await Promise.allSettled(salles.flatMap((s) => s.oeuvres)
+    .map((o) => progression.suivre(galerie.images.texture(o.images.mini), 0.1)));
 
   function lancer() {
     // Tout est placé dans le repère du hall : chaque salle est posée derrière son arche (ticket 106).
@@ -155,10 +153,12 @@ async function preparer3D() {
       return poses.get(i);
     };
 
-    // Où l'on est : -1 = hall, sinon index de la salle. Au plus deux pièces construites : le hall et une salle.
+    // Où l'on est : -1 = hall, sinon index de la salle.
+    // Le hall et toutes les salles sont construits dès l'entrée, miniatures comprises : derrière chaque arche,
+    // on voit tout de suite la vraie salle, jamais un décor factice qu'on remplacerait ensuite.
     let ici = null;
-    let hall = null;
-    let salle = null; // { index, construite, pose, plan }
+    let active = null; // salle qui compte pour les collisions et le passage : celle où l'on est, ou l'arche la plus proche
+    let grandes = new Set(); // salles dont les images en bonne taille sont chargées
     let enTransition = false;
     let adresseAuPassage = true; // un saut venu du bouton « précédent » ne remet pas d'entrée dans l'historique
     let controles = null;
@@ -167,80 +167,20 @@ async function preparer3D() {
     const carte = new Plan(document.body);
     const mouvementReduit = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-    function chargerHall() {
-      if (hall) return;
-      hall = construireSalle(hallPlan, {
-        portes: portesHall, plaque: 'Briauthé', anisotropie: galerie.anisotropie, reflets: !galerie.mobile,
-        // Décor seulement : ni passage, ni cible. L'empreinte (md5 du fichier) force le rechargement
-        // quand l'image change, car le serveur garde les images 30 jours en cache sous le même nom.
-        porteEntree: '/decor/porte-entree.webp?v=e5ee0e91',
-        guide: poseDeLaPiece(-1, salles), // l'artiste accueille le visiteur, les mains ouvertes
-      });
-      hall.groupe.userData.piece = -1;
-      galerie.ajouter(hall);
-      if (salle?.pret) {
-        hall.voisine(salle.index, true);
-        salle.construite.voisine(-1, true);
-      }
-    }
+    const hall = construireSalle(hallPlan, {
+      portes: portesHall, plaque: 'Briauthé', anisotropie: galerie.anisotropie, reflets: !galerie.mobile,
+      // Décor seulement : ni passage, ni cible. L'empreinte (md5 du fichier) force le rechargement
+      // quand l'image change, car le serveur garde les images 30 jours en cache sous le même nom.
+      porteEntree: '/decor/porte-entree.webp?v=e5ee0e91',
+      guide: poseDeLaPiece(-1, salles), // l'artiste accueille le visiteur, les mains ouvertes
+    });
+    hall.groupe.userData.piece = -1;
+    galerie.ajouter(hall);
 
-    function libererSalle() {
-      if (!salle) return;
-      galerie.retirer(salle.construite);
-      hall?.voisine(salle.index, false);
-      salle = null;
-      // Une seule salle à la fois : ses images partent avec elle.
-      galerie.images.liberer();
-    }
-
-    /** La salle est prête : on la montre derrière son arche, à la place du décor factice, et on peut y entrer. */
-    function montrerSalle(entree) {
-      if (salle !== entree || entree.pret) return;
-      entree.pret = true;
-      entree.construite.groupe.visible = true;
-      if (hall) {
-        hall.voisine(entree.index, true);
-        entree.construite.voisine(-1, true);
-      }
-      galerie.aRedessiner = true;
-    }
-
-    /**
-     * Prépare la salle voisine sans figer l'image : ses textures partent vers la carte graphique une à la fois,
-     * ses matières se compilent en tâche de fond, puis elle apparaît derrière l'arche.
-     */
-    async function preparerSalle(entree) {
-      const { groupe, textures } = entree.construite;
-      await Promise.all(textures.map((t) => galerie.images.televerser(t)));
-      // Les miniatures d'abord (1,5 s au plus) : la salle apparaît avec ses oeuvres, pas avec des cadres vides.
-      const miniatures = salles[entree.index].oeuvres.map((o) => galerie.images.texture(o.images.mini)
-        .then((t) => galerie.images.televerser(t)).catch(() => {}));
-      await Promise.race([Promise.allSettled(miniatures), attendre(1500)]);
-      if (salle !== entree) return;
-      groupe.visible = true; // la compilation ne regarde que les objets visibles
-      const compilation = galerie.renderer.compileAsync(groupe, galerie.camera, galerie.scene);
-      groupe.visible = false;
-      try {
-        await compilation;
-      } catch {
-        // Sans compilation en tâche de fond, elle se fera au premier affichage : ce n'est pas bloquant.
-      }
-      montrerSalle(entree);
-    }
-
-    /**
-     * Construit la salle voisine (ou courante) ; ses images arrivent ensuite, miniature puis bonne taille.
-     * immediat : saut sans marcher (fondu, lien partagé), la salle est montrée tout de suite.
-     */
-    function chargerSalle(index, { immediat = false } = {}) {
-      if (salle?.index === index) {
-        if (immediat) montrerSalle(salle);
-        return;
-      }
-      libererSalle();
+    const pieces = salles.map((s, index) => {
       const plan = agencementDe(index);
       const construite = construireSalle(plan, {
-        oeuvres: salles[index].oeuvres,
+        oeuvres: s.oeuvres,
         portes: [{ ...plan.porte, libelle: 'Hall', surtitre: 'Retour au', cible: -1 }],
         images: galerie.images,
         anisotropie: galerie.anisotropie,
@@ -249,30 +189,65 @@ async function preparer3D() {
         sas: hallPlan.portes[index],
       });
       construite.groupe.userData.piece = index;
-      construite.groupe.visible = false;
       const pose = poseDe(index);
       galerie.ajouter(construite, pose);
-      salle = {
-        index, construite, pose, plan, pret: false,
-      };
-      if (immediat) montrerSalle(salle);
-      else preparerSalle(salle);
+      // La vraie salle remplace pour de bon le décor factice, des deux côtés de la porte.
+      hall.voisine(index, true);
+      construite.voisine(-1, true);
+      construite.reflet(false);
+      return { index, construite, pose, plan, emprise: emprise(pose, plan) };
+    });
+    const emprises = pieces.map((p) => p.emprise);
+    // Textures du décor envoyées à la carte graphique une à une, et matières compilées en tâche de fond,
+    // pendant que l'accueil s'efface : rien ne reste à préparer quand on approche d'une arche.
+    for (const p of [hall, ...pieces.map((x) => x.construite)]) for (const t of p.textures) galerie.images.televerser(t);
+    galerie.renderer.compileAsync(galerie.scene, galerie.camera).catch(() => {});
+
+    const pieceDe = (index) => (index === -1 ? hall : pieces[index]?.construite);
+    const pieceIci = () => pieceDe(ici);
+
+    /** Salle active (collisions, passage) et salles visibles : une grande salle qui recouvre l'active est masquée. */
+    function activer(index) {
+      if (index === active) return;
+      if (active !== null) pieces[active].construite.reflet(false);
+      active = index;
+      if (active !== null) pieces[active].construite.reflet(ici === active);
+      const masquees = sallesMasquees(emprises, active);
+      for (const p of pieces) p.construite.groupe.visible = !masquees.has(p.index);
+      hall.reflet(ici === -1);
+      galerie.aRedessiner = true;
     }
 
-    const pieceIci = () => (ici === -1 ? hall : salle?.construite);
+    /** Images en bonne taille : seulement la salle où l'on est, ou celle dont on approche ; les autres restent en miniatures. */
+    function garderGrandes(voulues) {
+      const ensemble = new Set(voulues.filter((i) => i !== null && i >= 0));
+      if ([...ensemble].every((i) => grandes.has(i)) && grandes.size === ensemble.size) return;
+      for (const p of pieces) p.construite.grandes(ensemble.has(p.index));
+      grandes = ensemble;
+      const garder = new Set(salles.flatMap((s) => s.oeuvres.map((o) => o.images.mini)));
+      for (const i of ensemble) for (const a of pieces[i].construite.adressesGrandes) garder.add(a);
+      galerie.images.liberer(garder);
+    }
 
     /** Collisions de la visite : de part et d'autre de la porte, et dans le sas. */
     function limiterIci(p) {
+      const salle = active === null ? null : pieces[active];
       return limiterVisite(p, {
         ici: ici === -1 ? 'hall' : 'salle',
-        hall: hall ? { limites: hall.limites } : null,
-        salle: salle?.pret ? { limites: salle.construite.limites, pose: salle.pose, porte: salle.plan.porte } : null,
+        hall: { limites: hall.limites },
+        salle: salle ? { limites: salle.construite.limites, pose: salle.pose, porte: salle.plan.porte } : null,
       });
     }
 
     /** Tout ce qui dépend de la pièce courante, mis à jour au franchissement réel de la porte. */
     function arriverDans(index, depuis, { adresse = true } = {}) {
       ici = index;
+      if (index >= 0) {
+        activer(index);
+        garderGrandes([index]);
+      }
+      pieces[active]?.construite.reflet(ici === active);
+      hall.reflet(ici === -1);
       const nom = index < 0 ? 'Hall' : salles[index].nom;
       nomSalle.textContent = nom;
       surtitreSalle.textContent = index < 0 ? '' : `Salle ${index + 1} sur ${salles.length}`;
@@ -321,10 +296,6 @@ async function preparer3D() {
         fondu.classList.add('visible');
         await attendre(DUREE_FONDU);
       }
-      chargerHall(); // le hall reste construit pendant toute la visite
-      if (index >= 0) chargerSalle(index, { immediat: true });
-      else if (depuis !== null && depuis >= 0) chargerSalle(depuis, { immediat: true }); // devant l'arche quittée
-      else libererSalle();
       galerie.placer(arrivee.x, arrivee.z, arrivee.lacet, 0);
       controles.synchroniser();
       arriverDans(index, depuis, { adresse });
@@ -387,7 +358,7 @@ async function preparer3D() {
       limiter: limiterIci,
     });
 
-    // À chaque image : pièce voisine à construire ou à libérer, et franchissement de la porte.
+    // À chaque image : salle active, images en bonne taille, et franchissement de la porte.
     galerie.chaqueImage(() => {
       if (ici === null) return false;
       const position = galerie.camera.position;
@@ -396,17 +367,13 @@ async function preparer3D() {
         const arches = hallPlan.portes.map((p) => ({
           index: p.index, distance: distancePorte(position, p, hallPlan.largeur, hallPlan.profondeur),
         }));
-        const voisine = salleVoisine(arches, salle?.index ?? null);
-        if (voisine === null) libererSalle();
-        else chargerSalle(voisine);
-        if (salle?.pret && pieceCourante(versSas(salle.pose, position).d, 'hall') === 'salle') {
-          arriverDans(salle.index, -1, { adresse: adresseAuPassage });
+        activer(archeLaPlusProche(arches));
+        garderGrandes([salleVoisine(arches, [...grandes][0] ?? null)]);
+        if (active !== null && pieceCourante(versSas(pieces[active].pose, position).d, 'hall') === 'salle') {
+          arriverDans(active, -1, { adresse: adresseAuPassage });
         }
-      } else if (salle) {
-        // Le hall reste construit : ressortir d'une salle ne demande rien à reconstruire.
-        if (hall && pieceCourante(versSas(salle.pose, position).d, 'salle') === 'hall') {
-          arriverDans(-1, salle.index, { adresse: adresseAuPassage });
-        }
+      } else if (pieceCourante(versSas(pieces[ici].pose, position).d, 'salle') === 'hall') {
+        arriverDans(-1, ici, { adresse: adresseAuPassage });
       }
       return false;
     });

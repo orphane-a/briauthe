@@ -239,3 +239,46 @@ export function modeSaut(distancePorte, mouvementReduit) {
   if (mouvementReduit) return 'placer';
   return distancePorte < DISTANCE_GLISSEMENT ? 'glisser' : 'fondu';
 }
+
+/**
+ * Emprise au sol d'une salle placée derrière son arche, murs compris, dans le repère du hall :
+ * { minX, maxX, minZ, maxZ }. Les salles sont tournées d'un quart de tour au plus, l'emprise est donc exacte.
+ */
+export function emprise(pose, salle, epaisseur = SAS.epaisseurMur) {
+  const L = salle.largeur / 2 + epaisseur;
+  const P = salle.profondeur / 2 + epaisseur;
+  const coins = [[-L, -P], [L, -P], [L, P], [-L, P]].map(([x, z]) => versHall(pose, { x, z }));
+  return {
+    minX: Math.min(...coins.map((c) => c.x)),
+    maxX: Math.max(...coins.map((c) => c.x)),
+    minZ: Math.min(...coins.map((c) => c.z)),
+    maxZ: Math.max(...coins.map((c) => c.z)),
+  };
+}
+
+/** Vrai si deux emprises se recouvrent (un simple contact ne compte pas). */
+export function chevauchent(a, b, marge = 1e-6) {
+  return a.minX < b.maxX - marge && b.minX < a.maxX - marge && a.minZ < b.maxZ - marge && b.minZ < a.maxZ - marge;
+}
+
+/**
+ * Toutes les salles sont construites dès l'entrée (le décor factice n'est plus montré). Grandes salles en couloir :
+ * deux salles peuvent se recouvrir derrière leurs arches ; on masque alors celles qui recouvrent la salle active
+ * (celle où l'on est, ou dont l'arche est la plus proche), pour ne jamais montrer deux salles mêlées.
+ * @param {object[]} emprises emprise de chaque salle, par index
+ * @param {number|null} active index de la salle active
+ * @returns {Set<number>} index des salles à masquer
+ */
+export function sallesMasquees(emprises, active) {
+  const masquees = new Set();
+  if (active === null || active === undefined || !emprises[active]) return masquees;
+  emprises.forEach((e, i) => {
+    if (i !== active && chevauchent(e, emprises[active])) masquees.add(i);
+  });
+  return masquees;
+}
+
+/** Index de l'arche la plus proche : la salle qui compte pour les collisions et le passage, dans le hall. */
+export function archeLaPlusProche(arches) {
+  return arches.reduce((a, b) => (b.distance < (a?.distance ?? Infinity) ? b : a), null)?.index ?? null;
+}

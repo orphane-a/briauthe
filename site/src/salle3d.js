@@ -645,6 +645,7 @@ export function construireSalle(agencement, {
 
   // Oeuvres
   const ciblesOeuvres = [];
+  const oeuvresChargees = [];
   for (const place of agencement.oeuvres) {
     const oeuvre = oeuvres[place.index];
     if (!oeuvre) continue;
@@ -652,11 +653,21 @@ export function construireSalle(agencement, {
     textures.push(o.cartel.material.map);
     groupe.add(o.groupe);
     ciblesOeuvres.push(o.image, o.cartel);
-    images?.charger(oeuvre, (t) => {
+    // La miniature tout de suite ; la bonne taille seulement quand on est dans la salle ou qu'on en approche.
+    const etat = { oeuvre, mini: null, grande: null, voulue: false };
+    const poser = (t) => {
+      if (o.matiereImage.map === t) return;
+      const avant = Boolean(o.matiereImage.map);
       o.matiereImage.map = t;
-      o.matiereImage.color = new Color(0xffffff);
-      o.matiereImage.needsUpdate = true;
+      o.matiereImage.color = new Color(t ? 0xffffff : COULEURS.grisClair);
+      if (avant !== Boolean(t)) o.matiereImage.needsUpdate = true;
       groupe.userData.aRedessiner = true;
+    };
+    etat.poser = poser;
+    oeuvresChargees.push(etat);
+    images?.chargerMiniature(oeuvre, (t) => {
+      etat.mini = t;
+      if (!etat.grande) poser(t);
     });
   }
 
@@ -687,6 +698,34 @@ export function construireSalle(agencement, {
     /** Montre la vraie pièce voisine derrière une porte (ou le décor factice si elle n'est pas construite). */
     /** Textures du décor de la pièce, à envoyer à la carte graphique avant de la montrer. */
     textures,
+    /** Adresses des images en bonne taille de la pièce (pour savoir quoi garder en mémoire). */
+    adressesGrandes: oeuvresChargees.map((e) => e.oeuvre.images[images?.taille]),
+    /**
+     * Images en bonne taille : chargées quand on est dans la salle ou qu'on en approche, sinon on revient
+     * aux miniatures (les grandes peuvent alors être libérées).
+     */
+    grandes(voulues) {
+      for (const e of oeuvresChargees) {
+        if (e.voulue === voulues) continue;
+        e.voulue = voulues;
+        if (voulues) {
+          images?.chargerGrande(e.oeuvre, (t) => {
+            if (!e.voulue) return;
+            e.grande = t;
+            e.poser(t);
+          });
+        } else {
+          e.grande = null;
+          e.poser(e.mini);
+        }
+      }
+    },
+    /** Reflet du sol (ordinateur) : seulement dans la pièce où l'on est, pour ne pas multiplier les rendus. */
+    reflet(actif) {
+      for (const miroir of aLiberer) miroir.visible = actif;
+      if (reflets) m.sol.opacity = actif ? 0.86 : 1;
+      groupe.userData.aRedessiner = true;
+    },
     voisine(cible, presente) {
       const apercu = apercus.get(cible);
       if (apercu) apercu.visible = !presente;

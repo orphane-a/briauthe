@@ -114,6 +114,16 @@ export class Images {
       .catch(() => {});
   }
 
+  /** Miniature seule, envoyée à la carte graphique : de quoi montrer une salle dès le début de la visite. */
+  chargerMiniature(oeuvre, afficher) {
+    return this.texture(oeuvre.images.mini).then((t) => this.televerser(t)).then(afficher).catch(() => {});
+  }
+
+  /** Image en bonne taille, chargée seulement pour la salle où l'on est ou dont on approche. */
+  chargerGrande(oeuvre, afficher) {
+    return this.texture(oeuvre.images[this.taille]).then((t) => this.televerser(t)).then(afficher).catch(() => {});
+  }
+
   /** Précharge les miniatures d'une salle (approche d'une porte). */
   precharger(oeuvres) {
     for (const o of oeuvres) this.texture(o.images.mini).catch(() => {});

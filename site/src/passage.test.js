@@ -3,6 +3,7 @@ import { agencerHall, agencerSalle, departDevant } from './agencement.js';
 import { RAYON } from './deplacement.js';
 import { distancePorte } from './navigation.js';
 import {
+  archeLaPlusProche, chevauchent, emprise, sallesMasquees,
   cheminPassage, demiLargeurPassage, depuisSas, lacetVersHall, limiterVisite, longueurChemin, modeSaut,
   pieceCourante, piecesEnMemoire, poseSalle, PROFONDEUR_SAS, salleVoisine, SEUIL_CHARGEMENT, SEUIL_LIBERATION,
   versHall, versSalle, versSas,
@@ -186,5 +187,37 @@ describe('centre du hall sans image d’oeuvre', () => {
     const h = agencerHall(n);
     const arches = h.portes.map((p) => ({ index: p.index, distance: distancePorte({ x: 0, z: 0 }, p, h.largeur, h.profondeur) }));
     expect(salleVoisine(arches)).toBeNull();
+  });
+});
+
+describe('toutes les salles construites dès l’entrée', () => {
+  it('les salles de taille courante ne se recouvrent pas derrière leurs arches', () => {
+    const h = agencerHall(3);
+    const e = h.portes.map((p) => emprise(poseSalle(p, h, salle), salle));
+    expect(chevauchent(e[0], e[1])).toBe(false);
+    expect(chevauchent(e[1], e[2])).toBe(false);
+    expect(sallesMasquees(e, 1).size).toBe(0);
+  });
+  it('masque une grande salle qui recouvre la salle active, et seulement elle', () => {
+    const grande = agencerSalle(oeuvres(40)); // grande salle presque carrée
+    const h = agencerHall(3);
+    const e = [emprise(poseSalle(h.portes[0], h, grande), grande), emprise(poseSalle(h.portes[1], h, grande), grande),
+      emprise(poseSalle(h.portes[2], h, salle), salle)];
+    expect(chevauchent(e[0], e[1])).toBe(true);
+    expect([...sallesMasquees(e, 0)]).toEqual([1]);
+    expect([...sallesMasquees(e, 1)]).toEqual([0]);
+    expect(sallesMasquees(e, null).size).toBe(0);
+  });
+  it('l’emprise d’une salle est hors du hall et contient sa porte', () => {
+    const h = agencerHall(3);
+    const pose = poseSalle(h.portes[0], h, salle);
+    const e = emprise(pose, salle);
+    const porte = depuisSas(pose, { t: 0, d: PROFONDEUR_SAS });
+    expect(e.maxX).toBeLessThanOrEqual(-h.largeur / 2 + 1e-9);
+    expect(porte.x).toBeLessThanOrEqual(e.maxX + 1e-9);
+  });
+  it('choisit l’arche la plus proche', () => {
+    expect(archeLaPlusProche([{ index: 0, distance: 6 }, { index: 2, distance: 3 }])).toBe(2);
+    expect(archeLaPlusProche([])).toBeNull();
   });
 });

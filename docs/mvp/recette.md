@@ -35,7 +35,7 @@ Visiter en 3D → revenir au hall par la porte « Hall ». Noter ✅ ou ❌ avec
 | Préprod non indexée | ✅ en-tête `X-Robots-Tag: noindex, nofollow` et `robots.txt` qui interdit tout |
 | Manifeste de synchro non servi | ✅ `/oeuvres/.manifeste.json` répond 404 |
 | Mémoire des textures libérée en quittant une salle | ✅ 23 textures en salle → 1 dans le hall |
-| Passage hall vers salle sans fondu (ticket 106) | ✅ émulé (Chrome ordinateur et 375 px, démo) : on marche à travers l'arche et le sas, sans écran noir, regard conservé. `briautheDev.memoire()` en développement : hall loin des arches → 1 pièce, 0 texture d'oeuvre ; près de l'arche Aquarelles → 2 pièces, 12 textures d'oeuvres (miniatures + bonne taille) ; retour au milieu du hall → 1 pièce, 0 texture d'oeuvre. ⏳ à refaire sur la préprod avec les vraies salles |
+| Passage hall vers salle sans fondu (ticket 106) | ✅ émulé (Chrome ordinateur et 375 px, démo) : toutes les salles sont construites dès l'entrée, avec leurs miniatures ; derrière chaque arche on voit la vraie salle, jamais de décor factice. On marche à travers l'arche et le sas, sans écran noir, regard conservé. `briautheDev.memoire()` en développement (démo, 31 oeuvres) : entrée → 3 pièces, 31 textures d'oeuvres (miniatures) ; près de l'arche Aquarelles → 37 (bonne taille d'Aquarelles en plus) ; retour au milieu du hall → 31 (les bonnes tailles sont libérées). ⏳ à refaire sur la préprod avec les vraies salles |
 | Pas d'erreur dans la console | ✅ (Chrome ordinateur, préprod) |
 | Vraie synchro Drive → préprod | ✅ 15 oeuvres ajoutées, puis relance : 15 inchangées (rien de retéléchargé) |
 | Vraie synchro Drive → prod | ⏳ au premier passage du ticket en prod (kanban), puis chaque lundi |
