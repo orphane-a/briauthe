@@ -40,6 +40,8 @@ export class Galerie {
 
     // Téléphone : images « moyen » ; ordinateur : « grand ».
     this.images = new Images(this.reglages.taille, this.anisotropie);
+    // Les textures partent vers la carte graphique une à la fois, entre deux images, plutôt qu'au premier affichage.
+    this.images.televerseur = (t) => this.renderer.initTexture(t);
     /** Pièces construites (au plus deux : la courante et sa voisine). */
     this.pieces = new Set();
     this.aRedessiner = true;
@@ -55,6 +57,7 @@ export class Galerie {
       const dt = Math.min(ecart, 0.1);
       precedent = maintenant;
       for (const tache of this.avantImage) if (tache(dt)) this.aRedessiner = true;
+      this.images.traiterEnvois();
       for (const piece of this.pieces) {
         if (piece.groupe.userData.aRedessiner) {
           piece.groupe.userData.aRedessiner = false;

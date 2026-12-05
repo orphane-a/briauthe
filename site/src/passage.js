@@ -16,9 +16,13 @@ export const SAS = Object.freeze({
 /** Distance entre le plan intérieur du mur du hall et le plan intérieur du mur sud de la salle. */
 export const PROFONDEUR_SAS = SAS.epaisseurMur * 2 + SAS.longueur;
 
-/** On construit la pièce voisine sous ce seuil (m), et on la libère au-delà du seuil de libération. */
-export const SEUIL_CHARGEMENT = 3;
-export const SEUIL_LIBERATION = 3.5;
+/**
+ * On prépare la salle voisine sous ce seuil (m), et on la libère au-delà du seuil de libération.
+ * 4,5 m plutôt que 3 m : la salle a le temps de se préparer, images comprises, avant qu'on arrive sous l'arche,
+ * et le centre du hall (à plus de 5 m de toute arche) reste sans aucune image d'oeuvre.
+ */
+export const SEUIL_CHARGEMENT = 4.5;
+export const SEUIL_LIBERATION = 5;
 
 /** Marge autour du milieu du sas avant de changer de pièce, pour ne pas basculer à chaque pas. */
 const HYSTERESIS = 0.1;
@@ -185,15 +189,6 @@ export function salleVoisine(arches, actuelle = null) {
     return actuelle;
   }
   return proche && proche.distance < SEUIL_CHARGEMENT ? proche.index : null;
-}
-
-/**
- * Dans une salle : faut-il garder le hall construit ?
- * @param {number} distance distance du visiteur à la porte de la salle
- * @param {boolean} construit le hall est-il déjà construit
- */
-export function garderHall(distance, construit) {
-  return construit ? distance <= SEUIL_LIBERATION : distance < SEUIL_CHARGEMENT;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Images } from './images.js';
+import { Images, prochainsEnvois } from './images.js';
 
 /** Faux chargeur : on termine les téléchargements à la main. */
 function fauxChargeur() {
@@ -53,5 +53,22 @@ describe('Images', () => {
     expect(chargeur.enAttente.has('6.webp')).toBe(true); // lancé dès qu'une place se libère
     chargeur.finir('6.webp');
     await expect(promesses[5]).resolves.toMatchObject({ url: '6.webp' });
+  });
+});
+
+describe('prochainsEnvois : textures envoyées à la carte graphique sans figer l’image', () => {
+  it('envoie au moins une texture par image, même au-delà du budget', () => {
+    const file = ['a', 'b', 'c'];
+    expect(prochainsEnvois(file, () => 99)).toEqual(['a']);
+    expect(file).toEqual(['b', 'c']);
+  });
+  it('continue tant que le budget de l’image le permet', () => {
+    const file = ['a', 'b', 'c', 'd'];
+    let temps = 0;
+    expect(prochainsEnvois(file, () => { temps += 1.5; return temps; }, 4)).toEqual(['a', 'b', 'c']);
+    expect(file).toEqual(['d']);
+  });
+  it('ne fait rien quand la file est vide', () => {
+    expect(prochainsEnvois([], () => 0)).toEqual([]);
   });
 });

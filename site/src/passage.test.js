@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { agencerHall, agencerSalle, departDevant } from './agencement.js';
 import { RAYON } from './deplacement.js';
+import { distancePorte } from './navigation.js';
 import {
-  cheminPassage, demiLargeurPassage, depuisSas, garderHall, lacetVersHall, limiterVisite, longueurChemin, modeSaut,
+  cheminPassage, demiLargeurPassage, depuisSas, lacetVersHall, limiterVisite, longueurChemin, modeSaut,
   pieceCourante, piecesEnMemoire, poseSalle, PROFONDEUR_SAS, salleVoisine, SEUIL_CHARGEMENT, SEUIL_LIBERATION,
   versHall, versSalle, versSas,
 } from './passage.js';
@@ -143,23 +144,17 @@ describe('pieceCourante : détection au franchissement', () => {
 });
 
 describe('pièces à garder ou à libérer', () => {
-  it('construit la salle dont on approche l’arche, à moins de 3 m', () => {
-    expect(salleVoisine([{ index: 0, distance: 5 }, { index: 1, distance: SEUIL_CHARGEMENT + 0.1 }])).toBeNull();
-    expect(salleVoisine([{ index: 0, distance: 5 }, { index: 1, distance: 2.9 }])).toBe(1);
+  it('prépare la salle dont on approche l’arche, à moins de 4,5 m', () => {
+    expect(salleVoisine([{ index: 0, distance: 7 }, { index: 1, distance: SEUIL_CHARGEMENT + 0.1 }])).toBeNull();
+    expect(salleVoisine([{ index: 0, distance: 7 }, { index: 1, distance: 4.4 }])).toBe(1);
   });
   it('la garde jusqu’au seuil de libération, puis la libère', () => {
-    expect(salleVoisine([{ index: 1, distance: 3.2 }], 1)).toBe(1);
+    expect(salleVoisine([{ index: 1, distance: 4.8 }], 1)).toBe(1);
     expect(salleVoisine([{ index: 1, distance: SEUIL_LIBERATION + 0.1 }], 1)).toBeNull();
   });
   it('change de salle voisine quand une autre arche est nettement plus proche', () => {
     expect(salleVoisine([{ index: 0, distance: 2.8 }, { index: 1, distance: 2.6 }], 0)).toBe(0);
-    expect(salleVoisine([{ index: 0, distance: 3.2 }, { index: 1, distance: 1.5 }], 0)).toBe(1);
-  });
-  it('garde le hall près de la porte de la salle seulement', () => {
-    expect(garderHall(2, false)).toBe(true);
-    expect(garderHall(3.2, false)).toBe(false);
-    expect(garderHall(3.2, true)).toBe(true);
-    expect(garderHall(4, true)).toBe(false);
+    expect(salleVoisine([{ index: 0, distance: 4.7 }, { index: 1, distance: 1.5 }], 0)).toBe(1);
   });
   it('jamais plus de deux pièces en mémoire', () => {
     expect(piecesEnMemoire(-1, null)).toEqual([-1]);
@@ -183,5 +178,13 @@ describe('sauts sans marcher', () => {
     expect(versSas(pose, chemin[1]).t).toBeCloseTo(0, 6);
     expect(chemin.at(-1)).toEqual(arrivee);
     expect(longueurChemin({ x: 0, z: 0 }, [{ x: 3, z: 4 }, { x: 3, z: 0 }])).toBeCloseTo(9);
+  });
+});
+
+describe('centre du hall sans image d’oeuvre', () => {
+  it.each([2, 3, 5, 8])('avec %i salles, le centre du hall est au-delà du seuil de libération', (n) => {
+    const h = agencerHall(n);
+    const arches = h.portes.map((p) => ({ index: p.index, distance: distancePorte({ x: 0, z: 0 }, p, h.largeur, h.profondeur) }));
+    expect(salleVoisine(arches)).toBeNull();
   });
 });

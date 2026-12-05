@@ -685,6 +685,8 @@ export function construireSalle(agencement, {
     portes,
     apercus,
     /** Montre la vraie pièce voisine derrière une porte (ou le décor factice si elle n'est pas construite). */
+    /** Textures du décor de la pièce, à envoyer à la carte graphique avant de la montrer. */
+    textures,
     voisine(cible, presente) {
       const apercu = apercus.get(cible);
       if (apercu) apercu.visible = !presente;
