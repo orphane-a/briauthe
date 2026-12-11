@@ -11,6 +11,21 @@ function aleatoire(graine) {
   };
 }
 
+/**
+ * Dessine une texture une seule fois pour toute la visite, puis en donne une copie à chaque pièce.
+ * Les copies partagent l'image : le dessin et l'envoi à la carte graphique ne sont pas refaits
+ * quand la pièce voisine se construit (ticket 106). Chaque pièce garde son propre réglage de répétition.
+ */
+function partagee(fabriquer) {
+  let base = null;
+  return (anisotropie = 1) => {
+    if (!base) base = fabriquer();
+    const t = base.clone();
+    t.anisotropy = anisotropie;
+    return t;
+  };
+}
+
 function texture(canvas, anisotropie = 1) {
   const t = new CanvasTexture(canvas);
   t.colorSpace = SRGBColorSpace;
@@ -19,7 +34,7 @@ function texture(canvas, anisotropie = 1) {
 }
 
 /** Béton ciré : gris chaud, nuages plus clairs et plus sombres, fin grain. Se répète tous les 3 m environ. */
-export function textureBeton(anisotropie = 1) {
+function dessinerBeton(anisotropie = 1) {
   const taille = 512;
   const canvas = document.createElement('canvas');
   canvas.width = taille;
@@ -61,7 +76,7 @@ export function textureBeton(anisotropie = 1) {
 }
 
 /** Halo d'un spot sur le mur : ovale chaud, plus intense en haut, qui s'efface sur les bords. */
-export function textureHalo() {
+function dessinerHalo() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -96,3 +111,6 @@ export function textureLueurAnneau() {
   ctx.fillRect(0, 0, 256, 256);
   return texture(canvas);
 }
+
+export const textureBeton = partagee(dessinerBeton);
+export const textureHalo = partagee(dessinerHalo);

@@ -3,16 +3,15 @@
 // qui laissent deviner la salle voisine, pan de mur bordeaux, oeuvres dans un cadre en bois clair
 // avec passe-partout, halos des spots, rails de spots ou anneau lumineux au plafond.
 import {
-  AmbientLight,
   BoxGeometry,
+  BufferGeometry,
   CanvasTexture,
   Color,
   CylinderGeometry,
-  DirectionalLight,
   DoubleSide,
   ExtrudeGeometry,
+  Float32BufferAttribute,
   Group,
-  HemisphereLight,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -30,10 +29,11 @@ import { decorMurSud, placerPorteEntree } from './agencement.js';
 import { estNouvelle } from './catalogue.js';
 import { textureBeton, textureHalo, textureLueurAnneau } from './decor3d.js';
 import { urlSilhouette } from './personnage.js';
+import { SAS } from './passage.js';
 import { COULEURS } from './rendu.js';
 import { texteCartel, textePanneau } from './textes.js';
 
-const EPAISSEUR_MUR = 0.2;
+const EPAISSEUR_MUR = SAS.epaisseurMur;
 const PROFONDEUR_APERCU = 1.4; // profondeur de la salle devinée derrière une arche
 
 /** Assombrit doucement le bas des murs, comme sous un éclairage venu du plafond. */
@@ -70,6 +70,8 @@ function matieres(hauteur, anisotropie, reflets) {
     solApercu: new MeshStandardMaterial({ map: beton, roughness: 0.32, metalness: 0 }),
     // Le plafond reçoit la lumière des spots et de l'anneau : teinte claire fixe, sans dépendre de l'éclairage.
     plafond: new MeshBasicMaterial({ color: 0xe6dfd4 }),
+    plafondSas: new MeshBasicMaterial({ color: 0xe6dfd4, side: DoubleSide }),
+    murSas: degradeVertical(new MeshLambertMaterial({ color: 0xece6dd, side: DoubleSide }), hauteur),
     corniche: new MeshLambertMaterial({ color: 0xf6f2eb }),
     plinthe: new MeshLambertMaterial({ color: 0xe2dbd0 }),
     bois: new MeshLambertMaterial({ color: 0xc9a878 }),
@@ -222,6 +224,43 @@ function construireApercu(groupe, m, porte, largeur, profondeur) {
   apercu.position.set(pose.x, 0, pose.z);
   apercu.rotation.y = pose.rotation;
   groupe.add(apercu);
+  return apercu;
+}
+
+/** Quadrilatère à partir de quatre coins [x, y, z], dans l'ordre. */
+function quad(coins) {
+  const geo = new BufferGeometry();
+  const [a, b, c, d] = coins;
+  geo.setAttribute('position', new Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Sas entre l'arche du hall et la porte de la salle (ticket 106) : un couloir d'un mètre qui se resserre
+ * de la largeur de l'arche à celle de la porte, construit avec la salle, derrière son mur sud.
+ */
+function construireSas(groupe, m, porte, profondeur, arche) {
+  const z0 = profondeur / 2; // plan intérieur du mur sud de la salle
+  const zSalle = z0 + EPAISSEUR_MUR; // face extérieure du mur de la salle
+  const zHall = zSalle + SAS.longueur; // face extérieure du mur du hall
+  const zFin = zHall + EPAISSEUR_MUR; // plan intérieur du mur du hall
+  const p = porte.largeur / 2;
+  const a = arche.largeur / 2;
+  const hp = porte.hauteur;
+  const ha = arche.hauteur;
+  const sas = new Group();
+  // Sol (sous les deux épaisseurs de mur aussi), plafond en pente, et deux murs qui se resserrent.
+  const sol = new Mesh(new PlaneGeometry(2 * a + 0.4, zFin - z0), m.solApercu);
+  sol.rotation.x = -Math.PI / 2;
+  sol.position.set(0, 0.001, (z0 + zFin) / 2);
+  sol.userData.sol = true;
+  sas.add(sol);
+  sas.add(new Mesh(quad([[-a, ha, zHall], [a, ha, zHall], [p, hp, zSalle], [-p, hp, zSalle]]), m.plafondSas));
+  sas.add(new Mesh(quad([[-a, 0, zHall], [-p, 0, zSalle], [-p, hp, zSalle], [-a, ha, zHall]]), m.murSas));
+  sas.add(new Mesh(quad([[a, 0, zHall], [a, ha, zHall], [p, hp, zSalle], [p, 0, zSalle]]), m.murSas));
+  groupe.add(sas);
+  return { groupe: sas, sol };
 }
 
 function construireOeuvre(m, place, oeuvre, maintenant, anisotropie) {
@@ -510,24 +549,19 @@ function choisirAccent(agencement) {
  * @param {import('./images.js').Images} options.images
  * @param {boolean} [options.reflets] reflets du sol (ordinateur seulement)
  * @param {number|null} [options.guide] numéro de pose (1 à 9) de la guide qui se tient dans la pièce
+ * @param {{largeur:number, hauteur:number}|null} [options.sas] arche du hall à raccorder par un sas (salles)
  * @param {string|null} [options.porteEntree] image de la porte d'entrée décorative (hall seulement)
+ * L'éclairage est commun à toute la scène (galerie.js), pour que hall et salle se raccordent sans saut de teinte.
  */
 export function construireSalle(agencement, {
   oeuvres = [], portes = [], images, maintenant = new Date(), anisotropie = 1, plaque, reflets = false, guide = null,
-  porteEntree = null,
+  sas = null, porteEntree = null,
 } = {}) {
   const { largeur, profondeur, hauteur } = agencement;
   const groupe = new Group();
   const m = matieres(hauteur, anisotropie, reflets);
   const textures = [...m.textures];
   const aLiberer = [];
-
-  // Lumière chaude et douce, venue d'en haut.
-  groupe.add(new HemisphereLight(0xfff3e2, 0x5a524b, 2.1));
-  groupe.add(new AmbientLight(0xfff1e0, 0.45));
-  const lumiere = new DirectionalLight(0xfff0dc, 0.9);
-  lumiere.position.set(largeur * 0.15, hauteur * 3, profondeur * 0.25);
-  groupe.add(lumiere);
 
   // Sol : béton ciré, la texture se répète environ tous les 3 m.
   m.beton.repeat.set(largeur / 3, profondeur / 3);
@@ -573,9 +607,18 @@ export function construireSalle(agencement, {
 
   // Passages : un aperçu éclairé de la salle voisine, une cible cliquable, et le nom peint au-dessus.
   const ciblesPortes = [];
+  const apercus = new Map(); // cible de la porte -> décor factice, masqué quand la vraie pièce est là
+  const sols = [sol];
+  let groupeSas = null;
   const surAccent = (mur, x) => accents.some((a) => a.mur === mur && a.debut <= x && x <= a.fin);
   for (const porte of portes) {
-    construireApercu(groupe, m, porte, largeur, profondeur);
+    apercus.set(porte.cible, construireApercu(groupe, m, porte, largeur, profondeur));
+    if (sas && porte.mur === 'sud') {
+      const s = construireSas(groupe, m, porte, profondeur, sas);
+      groupeSas = s.groupe;
+      groupeSas.visible = false; // montré seulement quand le hall est construit derrière
+      sols.push(s.sol);
+    }
     const passage = planSurMur(groupe, new PlaneGeometry(porte.largeur, porte.hauteur), m.cible,
       porte.mur, porte.centre, porte.hauteur / 2, largeur, profondeur, 0);
     passage.userData.porte = porte;
@@ -602,6 +645,7 @@ export function construireSalle(agencement, {
 
   // Oeuvres
   const ciblesOeuvres = [];
+  const oeuvresChargees = [];
   for (const place of agencement.oeuvres) {
     const oeuvre = oeuvres[place.index];
     if (!oeuvre) continue;
@@ -609,11 +653,21 @@ export function construireSalle(agencement, {
     textures.push(o.cartel.material.map);
     groupe.add(o.groupe);
     ciblesOeuvres.push(o.image, o.cartel);
-    images?.charger(oeuvre, (t) => {
+    // La miniature tout de suite ; la bonne taille seulement quand on est dans la salle ou qu'on en approche.
+    const etat = { oeuvre, mini: null, grande: null, voulue: false };
+    const poser = (t) => {
+      if (o.matiereImage.map === t) return;
+      const avant = Boolean(o.matiereImage.map);
       o.matiereImage.map = t;
-      o.matiereImage.color = new Color(0xffffff);
-      o.matiereImage.needsUpdate = true;
+      o.matiereImage.color = new Color(t ? 0xffffff : COULEURS.grisClair);
+      if (avant !== Boolean(t)) o.matiereImage.needsUpdate = true;
       groupe.userData.aRedessiner = true;
+    };
+    etat.poser = poser;
+    oeuvresChargees.push(etat);
+    images?.chargerMiniature(oeuvre, (t) => {
+      etat.mini = t;
+      if (!etat.grande) poser(t);
     });
   }
 
@@ -638,7 +692,46 @@ export function construireSalle(agencement, {
   return {
     groupe,
     sol,
+    sols,
     portes,
+    apercus,
+    /** Montre la vraie pièce voisine derrière une porte (ou le décor factice si elle n'est pas construite). */
+    /** Textures du décor de la pièce, à envoyer à la carte graphique avant de la montrer. */
+    textures,
+    /** Adresses des images en bonne taille de la pièce (pour savoir quoi garder en mémoire). */
+    adressesGrandes: oeuvresChargees.map((e) => e.oeuvre.images[images?.taille]),
+    /**
+     * Images en bonne taille : chargées quand on est dans la salle ou qu'on en approche, sinon on revient
+     * aux miniatures (les grandes peuvent alors être libérées).
+     */
+    grandes(voulues) {
+      for (const e of oeuvresChargees) {
+        if (e.voulue === voulues) continue;
+        e.voulue = voulues;
+        if (voulues) {
+          images?.chargerGrande(e.oeuvre, (t) => {
+            if (!e.voulue) return;
+            e.grande = t;
+            e.poser(t);
+          });
+        } else {
+          e.grande = null;
+          e.poser(e.mini);
+        }
+      }
+    },
+    /** Reflet du sol (ordinateur) : seulement dans la pièce où l'on est, pour ne pas multiplier les rendus. */
+    reflet(actif) {
+      for (const miroir of aLiberer) miroir.visible = actif;
+      if (reflets) m.sol.opacity = actif ? 0.86 : 1;
+      groupe.userData.aRedessiner = true;
+    },
+    voisine(cible, presente) {
+      const apercu = apercus.get(cible);
+      if (apercu) apercu.visible = !presente;
+      if (groupeSas) groupeSas.visible = presente;
+      groupe.userData.aRedessiner = true;
+    },
     ciblesOeuvres,
     ciblesPortes,
     ciblesGuide,
