@@ -912,7 +912,8 @@ body:not([data-mode="3d"]) .plan { display: none; }
   position: relative;
   max-width: min(320px, calc(100vw - 150px));
   max-height: 46vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   margin: 0 0 14px;
   padding: 16px 38px 12px 20px;
   border-radius: 20px 20px 4px 20px;
@@ -940,7 +941,14 @@ body:not([data-mode="3d"]) .plan { display: none; }
 
 .guide-bulle[hidden] { display: none; }
 .guide-bulle.disparait { opacity: 0; transform: translateY(6px); }
-.guide-texte { margin: 0; }
+
+/* C'est le texte qui défile, pas la bulle : sinon la pointe, qui dépasse, crée un défilement horizontal. */
+.guide-texte {
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
 
 .guide-fermer {
   position: absolute;
@@ -961,7 +969,8 @@ body:not([data-mode="3d"]) .plan { display: none; }
 .guide-fermer:hover { background: rgba(43, 45, 49, 0.08); }
 
 .guide-silence {
-  display: block;
+  flex: none;
+  align-self: flex-start;
   margin: 10px 0 0;
   padding: 4px 0;
   border: 0;
